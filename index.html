@@ -4247,7 +4247,7 @@
     selfTuningSelectedJobId: 'thief',
     selfTuningRuntimeContext: null,
     selfTuningToast: '',
-    p2p: { enabled: false, role: null, localSide: null, peer: null, conn: null, status: 'idle', roomCode: '', error: '', waitingMessage: '', actionSnapshots: [null, null], readyNext: [false, false], turnBaselineUnits: null, turnBaselineTurn: 0, savedLocalTuning: null, overrodeTuning: false, resolving: false },
+    p2p: { enabled: false, role: null, localSide: null, peer: null, conn: null, status: 'idle', roomCode: '', error: '', waitingMessage: '', actionSnapshots: [null, null], readyNext: [false, false], turnBaselineUnits: null, turnBaselineTurn: 0, turnBaselineLogCounts: [0, 0], turnBaselinePublicLogCount: 0, sendQueue: [], sendTimer: null, chunkBuffers: new Map(), savedLocalTuning: null, overrodeTuning: false, resolving: false },
     series: { enabled: false, type: null, battleCount: 3, battlesCompleted: 0, pickedJobIds: [[], []], magicSpells: [[], []], wins: [0, 0], magicRedlineTargets: [[], []], pickPhase: null, pickRemaining: [0, 0], pickSide: 0, pickLosers: [false, false], pickOffers: [] },
     magicInkTriggeredThisTurn: [false, false],
     turn: 1,
@@ -4348,34 +4348,144 @@
     if (message) STATE.p2p.waitingMessage = message;
   }
 
+  // DataChannel/PeerJSの単一メッセージ上限を避けるため、大きなJSONは小分けにして送信する。
+  // 文字単位で分割するため、日本語やサロゲートペアを含むJSONも安全に再結合できる。
+  const P2P_CHUNK_CHARS = 5000;
+  const P2P_MAX_TRANSFER_CHARS = 8 * 1024 * 1024;
+  let p2pTransferCounter = 0;
+
+  function p2pPumpSendQueue() {
+    const p = STATE.p2p;
+    if (p.sendTimer || !p.conn || !p.conn.open || !p.sendQueue.length) return;
+    const conn = p.conn;
+    const sendNext = () => {
+      p.sendTimer = null;
+      if (STATE.p2p.conn !== conn || !conn.open) {
+        p.sendQueue.length = 0;
+        return;
+      }
+      // RTCDataChannelの送信バッファが膨らみすぎないように間隔を空ける。
+      const channel = conn.dataChannel;
+      if (channel && Number(channel.bufferedAmount) > 512 * 1024) {
+        p.sendTimer = setTimeout(sendNext, 25);
+        return;
+      }
+      const packet = p.sendQueue.shift();
+      if (packet === undefined) return;
+      try { conn.send(packet); }
+      catch (err) {
+        p.error = `送信失敗: ${err?.message || err}`;
+        p.sendQueue.length = 0;
+        return;
+      }
+      if (p.sendQueue.length) p.sendTimer = setTimeout(sendNext, 2);
+    };
+    sendNext();
+  }
+
   function p2pSend(message) {
-    const conn = STATE.p2p.conn;
+    const p = STATE.p2p;
+    const conn = p.conn;
     if (!conn || !conn.open) return false;
-    try { conn.send(message); return true; }
-    catch (err) { STATE.p2p.error = `送信失敗: ${err?.message || err}`; return false; }
+    let raw;
+    try { raw = JSON.stringify(message); }
+    catch (err) { p.error = `通信データをJSON化できません: ${err?.message || err}`; return false; }
+    if (typeof raw !== 'string' || raw.length > P2P_MAX_TRANSFER_CHARS) {
+      p.error = '通信データが上限を超えています。ログやセルフ調整データを減らしてください。';
+      return false;
+    }
+    if (raw.length <= P2P_CHUNK_CHARS) {
+      p.sendQueue.push(message);
+    } else {
+      const parts = [];
+      let part = '';
+      for (const ch of raw) {
+        if (part.length + ch.length > P2P_CHUNK_CHARS && part) {
+          parts.push(part);
+          part = '';
+        }
+        part += ch;
+      }
+      if (part) parts.push(part);
+      const transferId = `${Date.now().toString(36)}-${(++p2pTransferCounter).toString(36)}`;
+      for (let index = 0; index < parts.length; index++) {
+        p.sendQueue.push({ __p2pChunk: 1, transferId, index, total: parts.length, data: parts[index] });
+      }
+    }
+    p2pPumpSendQueue();
+    return true;
+  }
+
+  function p2pReceivePacket(packet) {
+    if (!packet || packet.__p2pChunk !== 1) {
+      p2pHandleMessage(packet);
+      return;
+    }
+    const p = STATE.p2p;
+    const id = String(packet.transferId || '');
+    const index = Number(packet.index);
+    const total = Number(packet.total);
+    const data = typeof packet.data === 'string' ? packet.data : '';
+    if (!id || !Number.isInteger(index) || !Number.isInteger(total) || total < 1 || total > 2000 || index < 0 || index >= total || data.length > P2P_CHUNK_CHARS + 4) {
+      p.error = '分割された通信データの形式が不正です。';
+      return;
+    }
+    let buffer = p.chunkBuffers.get(id);
+    if (!buffer) {
+      // 未完了転送を蓄積しすぎないよう、古い受信データから破棄する。
+      if (p.chunkBuffers.size >= 4) {
+        const oldest = p.chunkBuffers.keys().next().value;
+        p.chunkBuffers.delete(oldest);
+      }
+      buffer = { total, parts: new Array(total), received: 0, chars: 0, createdAt: Date.now() };
+      p.chunkBuffers.set(id, buffer);
+    }
+    if (buffer.total !== total || buffer.parts[index] !== undefined) return;
+    buffer.parts[index] = data;
+    buffer.received++;
+    buffer.chars += data.length;
+    if (buffer.chars > P2P_MAX_TRANSFER_CHARS) {
+      p.chunkBuffers.delete(id);
+      p.error = '受信データが上限を超えています。';
+      return;
+    }
+    if (buffer.received !== buffer.total) return;
+    p.chunkBuffers.delete(id);
+    try {
+      const message = JSON.parse(buffer.parts.join(''));
+      p2pHandleMessage(message);
+    } catch (err) {
+      p.error = `分割データの復元に失敗しました: ${err?.message || err}`;
+    }
   }
 
   function p2pDestroyConnection(restoreTuning = true) {
     const p = STATE.p2p;
+    if (p.sendTimer) clearTimeout(p.sendTimer);
+    p.sendTimer = null;
+    if (p.sendQueue) p.sendQueue.length = 0;
+    if (p.chunkBuffers) p.chunkBuffers.clear();
     try { if (p.conn && p.conn.open) p.conn.close(); } catch (_) {}
     try { if (p.peer && !p.peer.destroyed) p.peer.destroy(); } catch (_) {}
     if (restoreTuning && p.overrodeTuning && p.savedLocalTuning) {
       STATE.selfTuning = p.savedLocalTuning;
       applySelfTuningDescriptionOverrides();
     }
-    STATE.p2p = { enabled: false, role: null, localSide: null, peer: null, conn: null, status: 'idle', roomCode: '', error: '', waitingMessage: '', actionSnapshots: [null, null], readyNext: [false, false], turnBaselineUnits: null, turnBaselineTurn: 0, savedLocalTuning: null, overrodeTuning: false, resolving: false };
+    STATE.p2p = { enabled: false, role: null, localSide: null, peer: null, conn: null, status: 'idle', roomCode: '', error: '', waitingMessage: '', actionSnapshots: [null, null], readyNext: [false, false], turnBaselineUnits: null, turnBaselineTurn: 0, turnBaselineLogCounts: [0, 0], turnBaselinePublicLogCount: 0, sendQueue: [], sendTimer: null, chunkBuffers: new Map(), savedLocalTuning: null, overrodeTuning: false, resolving: false };
   }
 
   function p2pAttachConnection(conn) {
     const p = STATE.p2p;
     if (p.conn && p.conn !== conn && p.conn.open) { try { conn.close(); } catch (_) {} return; }
     p.conn = conn;
+    p.sendQueue = [];
+    p.chunkBuffers = new Map();
     conn.on('open', () => {
       if (STATE.p2p.conn !== conn) return;
       p2pSetStatus('connected', '対戦相手と接続しました。');
       p2pSend({ type: 'hello', protocol: 1, role: p.role });
     });
-    conn.on('data', message => p2pHandleMessage(message));
+    conn.on('data', packet => p2pReceivePacket(packet));
     conn.on('close', () => {
       if (STATE.p2p.conn === conn) {
         STATE.p2p.conn = null;
@@ -4393,7 +4503,7 @@
     p2pSetStatus('loading', '対戦部屋を作成しています…');
     ensurePeerJsLoaded().then(PeerCtor => {
       if (!STATE.p2p.enabled || STATE.p2p.role !== 'host') return;
-      const peer = new PeerCtor(undefined, { debug: 1 });
+      const peer = new PeerCtor(undefined, { debug: 0 });
       STATE.p2p.peer = peer;
       peer.on('open', id => {
         STATE.p2p.roomCode = id;
@@ -4419,7 +4529,7 @@
     p2pSetStatus('loading', '対戦部屋に接続しています…');
     ensurePeerJsLoaded().then(PeerCtor => {
       if (!STATE.p2p.enabled || STATE.p2p.role !== 'guest') return;
-      const peer = new PeerCtor(undefined, { debug: 1 });
+      const peer = new PeerCtor(undefined, { debug: 0 });
       STATE.p2p.peer = peer;
       peer.on('open', () => {
         const conn = peer.connect(code, { reliable: true, serialization: 'json' });
@@ -4471,72 +4581,106 @@
   }
 
   function p2pSetTurnBaseline() {
-    STATE.p2p.turnBaselineTurn = STATE.turn;
-    STATE.p2p.turnBaselineUnits = STATE.teams.map(team => team.map(p2pSerializeUnit));
+    const p = STATE.p2p;
+    p.turnBaselineTurn = STATE.turn;
+    p.turnBaselineUnits = STATE.teams.map(team => team.map(p2pSerializeUnit));
+    p.turnBaselineLogCounts = [STATE.logsByPlayer[0]?.length || 0, STATE.logsByPlayer[1]?.length || 0];
+    p.turnBaselinePublicLogCount = STATE.turnPublicLogs?.length || 0;
+  }
+
+  function p2pBuildUnitChanges() {
+    const p = STATE.p2p;
+    const baseline = p.turnBaselineUnits;
+    if (!Array.isArray(baseline) || baseline.length !== 2) return null;
+    const changes = [];
+    const identityKeys = ['job', 'id', 'jobId', 'name', 'shortName', 'teamIdx', 'slotIdx'];
+    for (let side = 0; side < 2; side++) {
+      const team = STATE.teams[side] || [];
+      if (!Array.isArray(baseline[side]) || baseline[side].length !== team.length) return null;
+      for (let idx = 0; idx < team.length; idx++) {
+        const before = baseline[side][idx] || {};
+        const after = p2pSerializeUnit(team[idx]);
+        const values = {};
+        const removed = [];
+        for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+          if (identityKeys.includes(key)) continue;
+          const hadBefore = Object.prototype.hasOwnProperty.call(before, key);
+          const hasAfter = Object.prototype.hasOwnProperty.call(after, key);
+          const beforeText = hadBefore ? JSON.stringify(before[key]) : '__MISSING__';
+          const afterText = hasAfter ? JSON.stringify(after[key]) : '__MISSING__';
+          if (beforeText === afterText) continue;
+          if (!hasAfter) removed.push(key);
+          else values[key] = after[key];
+        }
+        if (removed.length || Object.keys(values).length) changes.push({ side, index: idx, values, removed });
+      }
+    }
+    return changes;
   }
 
   function p2pCapturePlayerAction(side) {
+    const p = STATE.p2p;
+    const logStart = p.turnBaselineLogCounts?.[1 - side] || 0;
+    const publicStart = p.turnBaselinePublicLogCount || 0;
     return {
       side,
       turn: STATE.turn,
       activeIdx: STATE.activeIdx[side],
-      // 即時スキルが敵側の状態を変えるケースも同期できるよう、両陣営の差分元データを送る。
-      allUnits: STATE.teams.map(team => team.map(p2pSerializeUnit)),
+      // ターン開始時点から変化した unit プロパティだけ送る。
+      unitChanges: p2pBuildUnitChanges(),
       intel: p2pEncode(STATE.intel[side]),
-      logsForOpponent: p2pEncode(STATE.logsByPlayer[1 - side]),
-      turnPublicLogs: p2pEncode(STATE.turnPublicLogs),
+      // 相手視点で追加された秘密ログのみ送信し、過去ログの再送を避ける。
+      logsForOpponent: p2pEncode((STATE.logsByPlayer[1 - side] || []).slice(logStart)),
+      turnPublicLogs: p2pEncode((STATE.turnPublicLogs || []).slice(publicStart)),
       magicInkTriggered: STATE.magicInkTriggeredThisTurn[side]
     };
   }
 
   function p2pApplyPlayerAction(side, snapshot) {
     if (!snapshot || snapshot.side !== side || snapshot.turn !== STATE.turn || STATE.p2p.turnBaselineTurn !== STATE.turn) return false;
-    const baseline = STATE.p2p.turnBaselineUnits;
-    if (!Array.isArray(snapshot.allUnits) || !Array.isArray(baseline) || snapshot.allUnits.length !== 2 || baseline.length !== 2) return false;
+    const changes = snapshot.unitChanges;
+    if (!Array.isArray(changes)) return false;
     const identityKeys = ['job', 'id', 'jobId', 'name', 'shortName', 'teamIdx', 'slotIdx'];
-    // ターン開始時点からこの端末で変化した項目だけを合成し、相手の即時効果を上書きしない。
-    for (let targetSide = 0; targetSide < 2; targetSide++) {
-      const team = STATE.teams[targetSide] || [];
-      if (!Array.isArray(snapshot.allUnits[targetSide]) || snapshot.allUnits[targetSide].length !== team.length || !Array.isArray(baseline[targetSide]) || baseline[targetSide].length !== team.length) return false;
-      for (let idx = 0; idx < team.length; idx++) {
-        const base = baseline[targetSide][idx] || {};
-        const incoming = snapshot.allUnits[targetSide][idx] || {};
-        const keys = new Set([...Object.keys(base), ...Object.keys(incoming)]);
-        for (const key of keys) {
-          if (identityKeys.includes(key)) continue;
-          const hadBase = Object.prototype.hasOwnProperty.call(base, key);
-          const hasIncoming = Object.prototype.hasOwnProperty.call(incoming, key);
-          const beforeText = hadBase ? JSON.stringify(base[key]) : '__MISSING__';
-          const afterText = hasIncoming ? JSON.stringify(incoming[key]) : '__MISSING__';
-          if (beforeText === afterText) continue;
-          if (!hasIncoming) delete team[idx][key];
-          else team[idx][key] = p2pDecode(incoming[key]);
-        }
+    for (const change of changes) {
+      const targetSide = Number(change.side), idx = Number(change.index);
+      if (!Number.isInteger(targetSide) || targetSide < 0 || targetSide > 1 || !Number.isInteger(idx) || idx < 0) return false;
+      const unit = STATE.teams[targetSide]?.[idx];
+      if (!unit) return false;
+      for (const key of (Array.isArray(change.removed) ? change.removed : [])) {
+        if (!identityKeys.includes(key)) delete unit[key];
+      }
+      for (const [key, value] of Object.entries(change.values || {})) {
+        if (!identityKeys.includes(key)) unit[key] = p2pDecode(value);
       }
     }
     STATE.activeIdx[side] = Math.max(0, Math.min((STATE.teams[side] || []).length - 1, Number(snapshot.activeIdx) || 0));
     STATE.intel[side] = p2pDecode(snapshot.intel || {});
-    STATE.logsByPlayer[1 - side] = p2pDecode(snapshot.logsForOpponent || STATE.logsByPlayer[1 - side]);
-    STATE.turnPublicLogs = p2pUniqueMerge(STATE.turnPublicLogs, p2pDecode(snapshot.turnPublicLogs || []));
-    STATE.turnStartLogEntries = p2pUniqueMerge(STATE.turnStartLogEntries, STATE.turnPublicLogs);
+    STATE.logsByPlayer[1 - side] = p2pUniqueMerge(STATE.logsByPlayer[1 - side], p2pDecode(snapshot.logsForOpponent || []));
+    const newPublicLogs = p2pDecode(snapshot.turnPublicLogs || []);
+    STATE.turnPublicLogs = p2pUniqueMerge(STATE.turnPublicLogs, newPublicLogs);
+    STATE.turnStartLogEntries = p2pUniqueMerge(STATE.turnStartLogEntries, newPublicLogs);
     STATE.magicInkTriggeredThisTurn[side] = !!snapshot.magicInkTriggered;
     return true;
   }
 
   function p2pCaptureBattleSnapshot(viewerSide) {
+    // ログはUI表示に必要な直近分だけ送信。アニメーションイベント列は各端末で再構成する。
+    const compactLogs = entries => (entries || []).slice(-80).map(entry => ({
+      text: String(entry?.text || ''), color: String(entry?.color || '#e2e8f0'), turn: Number(entry?.turn) || STATE.turn
+    }));
+    const publicLogs = compactLogs(STATE.turnPublicLogs);
     return {
       turn: STATE.turn,
       mode: STATE.mode,
       teams: STATE.teams.map(team => team.map(p2pSerializeUnit)),
       activeIdx: [...STATE.activeIdx],
       viewerSide,
-      viewerLogs: p2pEncode(STATE.logsByPlayer[viewerSide] || []),
+      viewerLogs: p2pEncode((STATE.logsByPlayer[viewerSide] || []).slice(-80)),
       viewerIntel: p2pEncode(STATE.intel[viewerSide] || {}),
-      turnPublicLogs: p2pEncode(STATE.turnPublicLogs),
-      turnStartLogEntries: p2pEncode(STATE.turnStartLogEntries),
-      displayedPublicLogs: p2pEncode(STATE.displayedPublicLogs),
-      playbackQueue: p2pEncode(STATE.playbackQueue),
-      playbackTimer: STATE.playbackTimer,
+      turnPublicLogs: p2pEncode(publicLogs),
+      turnStartLogEntries: p2pEncode(compactLogs(STATE.turnStartLogEntries)),
+      // displayedPublicLogs/playbackQueueは演出用で、戦闘状態の同期には不要。
+      playbackTimer: 0,
       turnStartPreparedFor: STATE.turnStartPreparedFor,
       pendingGameEnd: !!STATE.pendingGameEnd,
       winnerText: STATE.winnerText,
@@ -4561,10 +4705,10 @@
       STATE.intel[viewer] = p2pDecode(snapshot.viewerIntel || {});
     }
     STATE.turnPublicLogs = p2pDecode(snapshot.turnPublicLogs || []);
-    STATE.turnStartLogEntries = p2pDecode(snapshot.turnStartLogEntries || []);
-    STATE.displayedPublicLogs = p2pDecode(snapshot.displayedPublicLogs || []);
-    STATE.playbackQueue = p2pDecode(snapshot.playbackQueue || []);
-    STATE.playbackTimer = Number(snapshot.playbackTimer) || 0;
+    STATE.turnStartLogEntries = p2pDecode(snapshot.turnStartLogEntries || snapshot.turnPublicLogs || []);
+    STATE.displayedPublicLogs = STATE.turnPublicLogs.map(entry => ({ ...entry, animProgress: 1 }));
+    STATE.playbackQueue = [];
+    STATE.playbackTimer = 0;
     STATE.turnStartPreparedFor = Number(snapshot.turnStartPreparedFor) || STATE.turn;
     STATE.pendingGameEnd = !!snapshot.pendingGameEnd;
     STATE.winnerText = snapshot.winnerText || '';
