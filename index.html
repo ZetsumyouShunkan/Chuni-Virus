@@ -35,9 +35,9 @@
 (() => {
   'use strict';
 
-  // ============================================================================
-  // 1. Web Audio API シンセサイザー音源 (SoundManager)
-  // ============================================================================
+  /// ============================================================================
+  /// 1. Web Audio API シンセサイザー音源 (SoundManager)
+  /// ============================================================================
   class SoundManager {
     constructor() {
       this.ctx = null;
@@ -118,9 +118,9 @@
   }
   const sound = new SoundManager();
 
-  // ============================================================================
-  // 2. ルビ（振り仮名）独自パーサー＆テキストレイアウトエンジン
-  // ============================================================================
+  /// ============================================================================
+  /// 2. ルビ（振り仮名）独自パーサー＆テキストレイアウトエンジン
+  /// ============================================================================
   const rubyTokenCache = new Map();
 
   function parseRubyTokens(text) {
@@ -312,11 +312,11 @@
     return lines;
   }
 
-  // ============================================================================
-  // 3. 状態異常・バフ・神器・魔術定義 (STATUS_DEFS)
-  // ============================================================================
+  /// ============================================================================
+  /// 3. 状態異常・バフ・神器・魔術定義 (STATUS_DEFS)
+  /// ============================================================================
   const STATUS_DEFS = {
-    // 共通状態異常
+    /// 共通状態異常
     burn: {
       name: '火傷',
       type: 'debuff',
@@ -354,8 +354,43 @@
       isPublic: true,
       desc: '─被ダメージ時、追加で数値分のダメージを受けて数値が50%減少する（小数点以下切り上げ）。'
     },
+    blood_flow_overdrive: {
+      name: '血流過速', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '不明',
+      desc: '─最大値100。\n─数値が30以上なら付与する「血傷」+1。\n─数値が50以上なら選択数値+5。'
+    },
+    blood_oath_cup: {
+      name: '契りの盃', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '不明',
+      desc: '─攻撃開始前「感性」2獲得。\n─弱点発動時、感性が20以上なら追加で感性1を消耗し、対象に「血傷」3付与。\n─ターン開始時、感性が20以上で「澄んだ感性」を保有しないなら、そのターンの間「澄んだ感性」を獲得する。'
+    },
+    rua_headwind_defiance: {
+      name: '追い風に背く(発動中)', type: 'buff', durationType: 'end_of_turn', isPublic: true, unknownCategory: '不明',
+      desc: 'このターン、「追い風に背く」の効果が有効。'
+    },
+    rua_cup_clear_sense: {
+      name: '契りの盃(澄んだ感性)', type: 'buff', durationType: 'end_of_turn', isPublic: true, unknownCategory: '不明',
+      desc: 'このターンの間、「澄んだ感性」と同じ効果を得る。'
+    },
+    rua_kyouka_katana: {
+      name: '強化-刀', type: 'buff', durationType: 'permanent', isPublic: true, isKyoukaBuff: true, unknownCategory: '不明',
+      desc: '─対象の血傷3ごとに与えるダメージ+2%(最大10%)。\n─血傷10以下の対象に攻撃的中時、血傷3付与。'
+    },
+    rua_magic_coagulation: {
+      name: '魔術:凝血', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '魔術',
+      desc: '─ターン終了時、このターン自分が攻撃を的中させた敵のうち血傷15以上の敵の血傷を5消耗し、この効果が発動した対象の数×4%だけ次のターンに与えるダメージが増加。'
+    },
+    mio_blood_vortex: {
+      name: '血渦', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '不明',
+      desc: '─最大値7（「水天一赫」発動中は上限を無視）。\n─受けるダメージ-20%。\n─ターン終了時、数値を1消耗して体力を10回復。'
+    },
+    mio_magic_red_tide: {
+      name: '魔術:赤潮', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '魔術',
+      desc: '「紅潮」使用前、対象の血傷を全て消耗し、消耗値/7（小数点以下切り捨て）だけ「血渦」を得る。'
+    },
+    mio_red_tide_used: {
+      name: '赤潮使用済み', type: 'buff', durationType: 'permanent', isPublic: false, unknownCategory: '不明', desc: '初回EX「赤潮」を使用済み。以後EXは「水天一赫」として発動する。'
+    },
 
-    // 孤独な盗賊
+    /// 孤独な盗賊
     nukiashi: {
       name: '抜き足',
       type: 'buff',
@@ -380,7 +415,7 @@
       desc: 'このターンの間、どんな数字を選択しても体力を消耗しない。'
     },
 
-    // 網谷北前
+    /// 網谷北前
     kyouka_sogeki: {
       name: '強化-狙撃',
       type: 'buff',
@@ -431,7 +466,7 @@
       desc: '─選択数値-10\n─散衝魚の炸裂がこの効果を付与されたキャラクターに的中した時、ダメージ+10\n─この効果が付与されたキャラクターを北前が攻撃する時、マッチに敗北しても選択数値を1/3としてこのキャラクターに攻撃する。'
     },
 
-    // 木原 有紗
+    /// 木原 有紗
     magic_hiyake: {
       name: '魔術:日焼',
       type: 'buff',
@@ -491,7 +526,7 @@
       desc: 'ターン終了時に消滅。\nこのターン、行動を指示された味方が自分以外なら、マッチの勝敗に関わらず行動した味方の攻撃対象に対して追撃数値40で「追撃」を行う。\n攻撃的中時、対象の火傷×2%だけ与えるダメージが増加（最大150%）。'
     },
 
-    // 日炉 翔
+    /// 日炉 翔
     funshutsukyaku_active: {
       name: '魔術:噴出脚',
       type: 'buff',
@@ -509,7 +544,7 @@
       desc: 'この効果中は70以上の数値を選択できない。'
     },
 
-    // 日炉 光
+    /// 日炉 光
     magic_funnenen: {
       name: '魔術:噴燃円',
       type: 'buff',
@@ -559,7 +594,7 @@
       desc: '次のターン、自分のマッチ選択数値-20（追撃には適用されない）。'
     },
 
-    // 中谷 一味
+    /// 中谷 一味
     shifuku_armor: {
       name: '私服擬態装甲',
       type: 'buff',
@@ -577,7 +612,7 @@
       desc: '─受けるダメージ-20%\n─烈衝を持つ対象から受けるダメージ-30%\n─選択数値-5'
     },
 
-    // 沢村 春
+    /// 沢村 春
     kaiten_douryoku: {
       name: '回転動力',
       type: 'buff',
@@ -628,7 +663,7 @@
       desc: '「歯車大槌」及び「歯車大槌─最大出力」の効果が発動しない。'
     },
 
-    // 早良 朔
+    /// 早良 朔
     honryuu_nishiki: {
       name: '本流双剣術二式',
       type: 'buff',
@@ -679,7 +714,7 @@
       desc: '─スタック1ごとに選択数値-5\n─佐藤深沙に攻撃された時、10ダメージを受けて数値が1減少(この効果によって数値が0にならない)'
     },
 
-    // 佐藤 深沙
+    /// 佐藤 深沙
     honryuu_shinsen: {
       name: '本流双剣術-真詮',
       type: 'buff',
@@ -715,7 +750,7 @@
       desc: '早良 朔の庇護により辛うじて生存している状態。朔が死亡するか神器覚醒するまで行動・スキルが発動しない。'
     },
 
-    // リー・ハオ
+    /// リー・ハオ
     hoshikyouka_tenkuu: {
       name: '星強化-天空',
       type: 'buff',
@@ -750,7 +785,7 @@
       desc: '─速度+10、相手より高い速度5ごとに選択数値+5(最大10)\n─攻撃的中時、速度7ごとに火傷1付与。自分に火傷を5付与。\n─EXスキル発動ターン終了時、自分の火傷を全て消耗して消耗値×2だけ体力を回復。'
     },
 
-    // 原 熱屋
+    /// 原 熱屋
     tami_ni_okuru: {
       name: '民へ贈る',
       type: 'buff',
@@ -768,7 +803,7 @@
       desc: '─攻撃的中時、火傷2付与\n─味方の攻撃・追撃・再マッチ追撃時、与えるダメージ+20%（選択数値には影響しない）、火傷を2付与'
     },
 
-    // アリア・メノン
+    /// アリア・メノン
     haguruma_tenrin: {
       name: '歯車天輪',
       type: 'buff',
@@ -828,7 +863,7 @@
       desc: '─被ダメージ時、相手の回転動力/5だけ追加でダメージを受ける。'
     },
 
-    // リア・カリントン
+    /// リア・カリントン
     gear_armor: {
       name: '歯車装甲',
       type: 'buff',
@@ -957,7 +992,7 @@
       desc: '次のターン開始時、ディオニソスを次の形態へ変化させる。'
     },
 
-    // 落とし物：八卦・神器・魔術
+    /// 落とし物：八卦・神器・魔術
     bagua_aptitude_hanahana: {
       name: '魔法技術:八卦　適正者(花々)', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '魔術',
       desc: 'ターン開始時「離」「坤」「艮」から未獲得のものをランダムに一つ獲得する。全て獲得すると抽選対象をリセットする。\nターン終了時、体力100以下の味方がいれば一度だけ体力を200回復する。\n[フレーバーテキスト]彼女は八卦の中でも「乾」の使用を得意とする。本来求められる才に加え、彼女自身の性が由来しての事である。'
@@ -1008,7 +1043,7 @@
     mahiro_bullets: { name: '弾丸-真尋', type: 'buff', durationType: 'permanent', isPublic: false, unknownCategory: '不明', desc: '残弾数。0になった時「手印解除-打撃戦」で追撃し、次のターンは「六双弾」の効果が発動しない。' },
     mahiro_damage_mark: { name: '狙撃標的', type: 'debuff', durationType: 'end_of_turn', isPublic: false, unknownCategory: '不明', desc: 'このターン、受けるダメージ+20%。' },
 
-    // 自谷 環
+    /// 自谷 環
     tamaki_conversion: { name: '換装', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '不明', desc: '最大値100。ダメージを受ける時、この効果をできるだけ消耗し、消耗値だけダメージを減少させる。' },
     tamaki_guard_method: { name: '身を守る術', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '不明', desc: '─被ダメージ量-15%。\n─マッチ勝利時、換装5獲得。対象は次のターンのマッチで選択数値-5。' },
     tamaki_hardening: { name: '強化-硬化', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '強化', desc: '─選択数値+10\n─受けるダメージ-10%。' },
@@ -1026,7 +1061,7 @@
     tamaki_kurotsuki_resshou: { name: '黒打ち-烈衝', type: 'buff', durationType: 'turn', isPublic: true, unknownCategory: '不明', desc: 'マッチ開始時、対象の烈衝数値/2だけ侵食を得る(最大2)。' },
     hacking: { name: '侵食^ハッキング^', type: 'debuff', durationType: 'permanent', isPublic: true, unknownCategory: '不明', desc: '─選択数値がスタック数だけ減少する。\n─ターン終了時、スタック数が1/3になる(小数点以下切り捨て)。' },
 
-    // 伍嫁 黒羽
+    /// 伍嫁 黒羽
     kuroha_yatagarasu: { name: '翼型神器:黒い導きの羽^ヤタガラス^', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '神器', desc: '─選択数値+5、速度+2。選択数値50以上なら追加で速度+3。\n─攻撃時、陽を宿す黒羽を3消耗して与えるダメージ+20%。' },
     kuroha_black_feathers: { name: '陽を宿す黒羽', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '不明', desc: '─ターン開始時、数値が101以上なら超過分を消耗して消耗値/5だけ「感性」を得る（最大5）。\n─マッチ開始時、自分の数値が50以上なら5消耗して数値+10。\n─羽傷付与時、2消耗。' },
     kuroha_stance_wing: { name: '体勢-翼', type: 'buff', durationType: 'permanent', isPublic: true, unknownCategory: '不明', desc: '─速度+1。\n─被ダメージ時、陽を宿す黒羽が20以上なら10消耗して被ダメージ-50%。' },
@@ -1036,9 +1071,9 @@
     kuroha_burden: { name: '侵食負荷-ヤタガラス', type: 'debuff', durationType: 'permanent', isPublic: true, unknownCategory: '不明', desc: '─最大値5。\n─体力消耗が数値×2増加する。\n─最大値でターン終了時、最大値継続ターン×2のダメージを受ける(最大10)。' }
   };
 
-  // ============================================================================
-  // 4. 掛け合いセリフ定義 (DIALOGUE_RULES)
-  // ============================================================================
+  /// ============================================================================
+  /// 4. 掛け合いセリフ定義 (DIALOGUE_RULES)
+  /// ============================================================================
   const DIALOGUE_RULES = [
     { timing: 'battle_start', speaker: 'hikaru', partner: 'sho', text: 'なんだよその顔？お前らしくない。……なんか、急に老けたか？' },
     { timing: 'battle_start', speaker: 'sho', partner: 'hikaru', text: '悪趣味なイタズラ……じゃないんだよな？' },
@@ -1052,7 +1087,7 @@
     { timing: 'followup', speaker: 'arisa', partner: 'hikaru', text: 'その動き、ちゃんと忘れてないよ。' }
   ];
 
-  // 網谷北前 ポセイドーン追加アクティブ定義
+  /// 網谷北前 ポセイドーン追加アクティブ定義
   const KANTETSU_ACTIVE = {
     id: 'kantetsu',
     name: '[追加アクティブ] 貫徹',
@@ -1076,7 +1111,7 @@
   }
 
 
-  // 現行版の予約欄2枠をトレーニングCPUから扱うための補助関数。
+  /// 現行版の予約欄2枠をトレーニングCPUから扱うための補助関数。
   function getPendingActiveIds(unit) {
     return unit ? [unit.pendingActiveId, unit.pendingActiveSecondaryId].filter(Boolean) : [];
   }
@@ -1187,7 +1222,7 @@
       setStatus(next, 'love_letter', 1, mao);
       next.loveLetterAppliedTurn = state.turn;
       next.loveLetterSourceId = mao.id;
-      // Love letterの移動も痕跡を残さない。
+      /// Love letterの移動も痕跡を残さない。
       break;
     }
   }
@@ -1256,9 +1291,9 @@
     return list;
   }
 
-  // ============================================================================
-  // 5. 全18キャラクター定義 (JOBS)
-  // ============================================================================
+  /// ============================================================================
+  /// 5. 全18キャラクター定義 (JOBS)
+  /// ============================================================================
   const JOBS = {
     thief: {
       id: 'thief',
@@ -2004,7 +2039,7 @@
       speedMax: 4,
       isOccupationTeam: false,
       faction: 'dainibunpa',
-      rank: 1, // 士祭(1) < 士教(2) < 学士教(3)
+      rank: 1, /// 士祭(1) < 士教(2) < 学士教(3)
       passives: [
         {
           name: '[パッシブ] 歯車派',
@@ -2046,7 +2081,7 @@
           setStatus(u, 'kaiten_douryoku', 100, u);
           setStatus(u, 'gear_hammer', 1, u);
           addExCharge(u, 300);
-          // 分配は全員の初期化完了後に行う（startBattleFromDrafts内）。
+          /// 分配は全員の初期化完了後に行う（startBattleFromDrafts内）。
         },
         onPreviewStats(u, preview) {
           if (u.pendingActiveId === 'one_two_three') {
@@ -2670,7 +2705,7 @@
       speedMax: 6,
       isOccupationTeam: false,
       faction: 'dainibunpa',
-      rank: 2, // 士教(2)
+      rank: 2, /// 士教(2)
       passives: [
         {
           name: '[パッシブ] 歯車派',
@@ -2808,7 +2843,7 @@
       speedMax: 3,
       isOccupationTeam: false,
       faction: 'dainibunpa',
-      rank: 3, // 学士教(3)
+      rank: 3, /// 学士教(3)
       passives: [
         {
           name: '[パッシブ] 歯車派 創始者',
@@ -3029,7 +3064,7 @@
           }
         },
         onTurnEnd(u) {
-          // ODを獲得したターンには戻さず、次のターンを丸ごと経過した終了時に3rdへ戻す。
+          /// ODを獲得したターンには戻さず、次のターンを丸ごと経過した終了時に3rdへ戻す。
           const odReturnTurn = Number.isFinite(u.leahOdReturnTurn) && u.leahOdReturnTurn >= 0
             ? u.leahOdReturnTurn
             : (hasStatus(u, 'gear_shift_od') ? STATE.turn + 1 : -1);
@@ -3117,11 +3152,11 @@
               setStatus(target, 'love_letter', 1, u);
               target.loveLetterAppliedTurn = ctx.state.turn;
               target.loveLetterSourceId = u.id;
-              // 付与自体はログ・演出・公開状態を一切残さない。
+              /// 付与自体はログ・演出・公開状態を一切残さない。
             }
           }
           if (u.pendingActiveId === 'rokuyon_kei') {
-            // クールダウンは使用時の選択数値で決定し、使用ターン中は減少させない。
+            /// クールダウンは使用時の選択数値で決定し、使用ターン中は減少させない。
             u.activeCds.rokuyon_kei = u.selectedNum <= 30 ? 0 : u.selectedNum <= 50 ? 1 : u.selectedNum <= 100 ? 2 : 2;
             const costReduction = (hasStatus(u, 'kyouka_plain') ? 5 : 0) + 5 * getStatus(u, 'bagua_kun');
             u.hanaDenialHeal = Math.floor(Math.max(0, u.resolvedConsume - costReduction) / 2);
@@ -3584,6 +3619,249 @@
       }
     },
 
+    rua: {
+      id: 'rua',
+      name: '血の絆　若頭-瀬咲　芦安',
+      shortName: '瀬咲　芦安',
+      tagline: '血の絆を守り、血流を加速させる刀家の若頭',
+      color: '#b91c1c',
+      speedMin: 4,
+      speedMax: 6,
+      isOccupationTeam: false,
+      faction: 'blood_ties',
+      rank: 1,
+      bloodTieRank: 2,
+      bloodHouse: '刀家',
+      hasBloodLinkPassive: true,
+      passives: [
+        {
+          name: '[パッシブ] 血の繋がり',
+          desc: '「血の絆」所属の味方が被攻撃時「血流過速」3獲得。対象が自分以外の味方なら追加で5獲得。\n自分以外の「血の絆」所属の味方が被攻撃時、攻撃者に「吹き返し」で攻撃する（ターン中一度まで）。複数の血の絆所属キャラクターが同時に発動条件を満たす時、最も位の高いキャラクターのうち選択順の最も速い一人だけが追撃する。追撃しなかったキャラクターは回数制限を消耗しない。'
+        },
+        {
+          name: '[パッシブ] 血の絆　刀家',
+          desc: '戦闘開始時「契りの盃」を獲得する。\nターン中一度まで、自分以外の「刀家」のキャラクターが血傷を付与した対象に「太刀風」で追撃する。\n以下の条件のどれかを初めて満たした時「強化-刀」と「魔術:凝血」を獲得する。\n・「吹き返し」を3回使用。\n・自分が付与した「血傷」と自分の血流過速の合計が40以上。\n・味方の「血の絆」所属キャラクターが死亡。'
+        }
+      ],
+      actives: [
+        {
+          id: 'rua_headwind', name: '[アクティブ] 追い風に背く', shortName: '追い風に背く', cd: 0,
+          desc: 'このターンの間、選択数値+10、消耗体力+20、受けるダメージ+15%、与えるダメージ+40%。\nこのターンの間、マッチ開始時・攻撃時・被攻撃時に「感性」1を獲得する。',
+          canUse: (u) => u.hp > 0 && !hasStatus(u, 'misa_sealed_by_saku') && !hasStatus(u, 'battle_line_withdrawn')
+        }
+      ],
+      followUpSkills: [
+        {
+          name: '[追撃専用] 吹き返し',
+          desc: '数値15×2。対象の「血傷」3ごとに数値+5（最大10）。「血流過速」30以上なら数値+5。\n・1　的中時「血傷」2付与。\n・2　的中時「感性」2獲得。このスキルが「刀家」所属の味方の被攻撃によって発動したなら、この2撃目の与えるダメージ+20%、的中時「血傷」4付与。'
+        },
+        {
+          name: '[追撃専用] 太刀風',
+          desc: '数値10。「血流過速」50以上なら数値+10。的中時「感性」3獲得。攻撃前、対象の血傷10ごとに与えるダメージ+50%（最大100%）。的中時「血傷」2付与。'
+        }
+      ],
+      ex: {
+        name: '[EXスキル] 血を交わした記憶', shortName: '血を交わした記憶',
+        chargeCond: '「血流過速」を獲得する時、獲得値×2%獲得（血流過速の最大値を超過する際もチャージを獲得）。味方が死亡時、100%獲得。',
+        desc: 'このターン、選択数値を30、消耗体力を50とする。\n「血流過速」25ごとに数値+20。\nこのターン通常行動的中時に「血傷」11付与し「感性」5を得る。',
+        canUse: (u) => u.hp > 0 && !hasStatus(u, 'misa_sealed_by_saku') && !hasStatus(u, 'battle_line_withdrawn') && u.exCharge >= 100
+      },
+      hooks: {
+        onInitUnit(u) {
+          u.ruaBlowbackTurn = -1;
+          u.ruaBlowbackUses = 0;
+          u.ruaTachikazeTurn = -1;
+          u.ruaBloodMemoryTurn = -1;
+          u.ruaGrowthUnlocked = false;
+          u.ruaAllyDeathTriggered = false;
+          u.ruaCoagulationNextDamagePct = 0;
+          u.ruaCoagulationDamageBonusPct = 0;
+          u.ruaCoagulationDamageBonusTurn = -1;
+        },
+        onBattleStart(u) {
+          setStatus(u, 'blood_oath_cup', 1, u);
+        },
+        onTurnStart(u) {
+          const sense = getStatus(u, 'sensitivity');
+          if (sense >= getTunedStatusNumber('blood_oath_cup', 4, 20) && !hasStatus(u, 'clear_sense') && !hasStatus(u, 'rua_cup_clear_sense')) {
+            setStatus(u, 'rua_cup_clear_sense', 1, u);
+          }
+        },
+        onPreviewStats(u, preview) {
+          if (u.pendingActiveId === 'rua_headwind') {
+            const numUp = getTunedJobDescNumber('rua', 'active', 0, 0, 10);
+            const consumeUp = getTunedJobDescNumber('rua', 'active', 0, 1, 20);
+            preview.num += numUp;
+            preview.consume += consumeUp;
+            preview.numNotes.push(`追い風に背く +${numUp}`);
+            preview.consumeNotes.push(`追い風に背く +${consumeUp}`);
+            const incomingPct = getTunedJobDescNumber('rua', 'active', 0, 2, 15);
+            const outgoingPct = getTunedJobDescNumber('rua', 'active', 0, 3, 40);
+            preview.dmgNotes.push(`追い風に背く:与ダメージ+${outgoingPct}%／被ダメージ+${incomingPct}%`);
+          }
+          if (u.pendingEx) {
+            const base = getTunedJobDescNumber('rua', 'ex', 0, 0, 30);
+            const perFlow = getTunedJobDescNumber('rua', 'ex', 0, 2, 25);
+            const flowBonus = getTunedJobDescNumber('rua', 'ex', 0, 3, 20);
+            const cost = getTunedJobDescNumber('rua', 'ex', 0, 1, 50);
+            preview.num = base + Math.floor(getStatus(u, 'blood_flow_overdrive') / Math.max(1, perFlow)) * flowBonus;
+            preview.consume = cost;
+            preview.numNotes.push('血を交わした記憶(血流過速連動)');
+            preview.consumeNotes.push(`血を交わした記憶(消耗${cost})`);
+          }
+        },
+        onResolveAction(u, ctx) {
+          if (u.pendingActiveId === 'rua_headwind') {
+            const numUp = getTunedJobDescNumber('rua', 'active', 0, 0, 10);
+            const consumeUp = getTunedJobDescNumber('rua', 'active', 0, 1, 20);
+            u.resolvedNum += numUp;
+            u.resolvedConsume += consumeUp;
+            setStatus(u, 'rua_headwind_defiance', 1, u);
+            addUnitActionLog(u, `${u.name}は[追い風に背く]を発動！`, `${getPublicName(u)}が攻勢に出た！`, '#b91c1c');
+          }
+          if (u.pendingEx) {
+            const base = getTunedJobDescNumber('rua', 'ex', 0, 0, 30);
+            const perFlow = getTunedJobDescNumber('rua', 'ex', 0, 2, 25);
+            const flowBonus = getTunedJobDescNumber('rua', 'ex', 0, 3, 20);
+            const cost = getTunedJobDescNumber('rua', 'ex', 0, 1, 50);
+            u.resolvedNum = base + Math.floor(getStatus(u, 'blood_flow_overdrive') / Math.max(1, perFlow)) * flowBonus;
+            u.resolvedConsume = cost;
+            u.ruaBloodMemoryTurn = ctx.state.turn;
+            u.exCharge = 0;
+            addUnitActionLog(u, `${u.name}はEX[血を交わした記憶]を発動！`, `${getPublicName(u)}が血の記憶を呼び覚ました！`, '#b91c1c');
+          }
+        },
+        onMatchStart(u) {
+          if (hasStatus(u, 'rua_headwind_defiance')) addSense(u, getTunedJobDescNumber('rua', 'active', 0, 4, 1));
+        },
+        onBeforeAttack(u) {
+          if (hasStatus(u, 'blood_oath_cup')) addSense(u, getTunedStatusNumber('blood_oath_cup', 0, 2));
+          if (hasStatus(u, 'rua_headwind_defiance')) addSense(u, getTunedJobDescNumber('rua', 'active', 0, 4, 1));
+        },
+        onAttacked(u) {
+          if (hasStatus(u, 'rua_headwind_defiance')) addSense(u, getTunedJobDescNumber('rua', 'active', 0, 4, 1));
+        },
+        onHit(u, target, dmg, isFollowUp, label) {
+          if (u.ruaBloodMemoryTurn === STATE.turn && !isFollowUp && label === 'メイン攻撃' && target && target.hp > 0) {
+            applyKesshou(target, getTunedJobDescNumber('rua', 'ex', 0, 4, 11), u);
+            addSense(u, getTunedJobDescNumber('rua', 'ex', 0, 5, 5));
+          }
+        }
+      }
+    },
+
+    mio: {
+      id: 'mio',
+      name: '血の絆　幹部-赤谷　澪',
+      shortName: '赤谷　澪',
+      tagline: '血の絆を支える刀家の幹部。血渦を巡らせ、追撃を連ねる',
+      color: '#dc2626',
+      speedMin: 4,
+      speedMax: 6,
+      isOccupationTeam: false,
+      faction: 'blood_ties',
+      rank: 0,
+      bloodTieRank: 1,
+      bloodHouse: '刀家',
+      hasBloodLinkPassive: true,
+      passives: [
+        {
+          name: '[パッシブ] 血の繋がり',
+          desc: '「血の絆」所属の味方が被攻撃時「血流過速」3獲得。対象が自分以外の味方なら追加で5獲得。\n自分以外の「血の絆」所属の味方が被攻撃時、攻撃者に「一天」で攻撃する（ターン中一度まで）。複数の血の絆所属キャラクターが同時に追撃条件を満たす時、最も位の高いキャラクターのうち選択順の最も速い一人だけが追撃し、追撃しなかった者は回数制限を消耗しない。'
+        },
+        {
+          name: '[パッシブ] 血の絆　刀家',
+          desc: '戦闘開始時「契りの盃」を獲得する。\n味方の攻撃後、対象の血傷が20以上なら「紅潮」で追撃する（ターン中一度まで）。\n初めて「紅潮」を使用した時「強化-刀」を獲得する。'
+        }
+      ],
+      actives: [
+        {
+          id: 'mio_ranhong', name: '[アクティブ] 乱紅', shortName: '乱紅', cd: 0,
+          desc: '使用したターン最初のマッチ決着後、勝敗に関わらずこのスキルで攻撃する。数値3×4。\n・1　血傷1付与。\n・3　血傷1付与。\n・4　血傷3付与。',
+          canUse: (u) => u.hp > 0 && !hasStatus(u, 'misa_sealed_by_saku') && !hasStatus(u, 'battle_line_withdrawn')
+        }
+      ],
+      followUpSkills: [
+        { name: '[追撃専用] 一天', desc: '追撃専用。数値10。感性2獲得、弱点ダメージ率+0.2%。血渦5以上なら「四海」として発動（「刀家」所属の味方の被攻撃による発動時は血渦4以上）。血渦3以上なら全ての敵を対象にする。攻撃的中時、血傷2付与。' },
+        { name: '[追撃専用] 四海', desc: '追撃専用。数値6×4。与えるダメージ-50%。感性2獲得、弱点ダメージ率+0.2%。1〜3撃目は的中時に血傷1付与。4撃目は全ての敵を対象とし、全ての敵の血傷合計値×10%だけ与えるダメージが増加（最大50%）。' },
+        { name: '[追撃専用] 紅潮^べにしお^', desc: '追撃専用。数値12。澄んだ感性を保有しなければ獲得する。攻撃的中時、対象が血傷を保有しなければ血傷1付与。' }
+      ],
+      ex: {
+        name: '[EXスキル] 赤潮/水天一赫^すいてんいっかく^',
+        shortName: '赤潮/水天一赫',
+        chargeCond: '追撃専用スキル使用終了後、追撃が的中した敵の数×10%獲得（最大25%）。味方が死亡時、100%獲得。',
+        desc: '初回使用時は「赤潮」として即時発動し「魔術:赤潮」を獲得する。2回目以降は「水天一赫」として発動。控え・行動問わず発動可能。\n「水天一赫」：このターン「血渦」の最大値を無視。ターン開始時、全ての敵の血傷を消去し、消去した血傷の合計値/2だけ血渦を得る。ターン終了時、血渦を全て消耗し、消耗値×5（最大100）体力を回復する。',
+        canUse: (u) => u.hp > 0 && !hasStatus(u, 'misa_sealed_by_saku') && u.exCharge >= 100
+      },
+      hooks: {
+        onInitUnit(u) {
+          u.mioBloodResponseTurn = -1;
+          u.mioBenishioTurn = -1;
+          u.mioRanhongPendingTurn = -1;
+          u.mioRanhongUsedTurn = -1;
+          u.mioWatatenActiveTurn = -1;
+          u.mioIgnoreVortexCapTurn = -1;
+          u.mioWeakpointRateBonus = 0;
+        },
+        onBattleStart(u) {
+          setStatus(u, 'blood_oath_cup', 1, u);
+        },
+        onTurnStart(u) {
+          const sense = getStatus(u, 'sensitivity');
+          if (sense >= getTunedStatusNumber('blood_oath_cup', 4, 20) && !hasStatus(u, 'clear_sense') && !hasStatus(u, 'rua_cup_clear_sense')) {
+            setStatus(u, 'rua_cup_clear_sense', 1, u);
+          }
+        },
+        onBeforeAttack(u) {
+          // 澪の一天/四海はスキル開始時に感性を一度だけ獲得する。
+          // 多段ヒット各回の共通攻撃フックで契りの盃が重複しないよう抑止。
+          if (u.job.id === 'mio' && u.mioFollowUpSenseGrantActive) return;
+          if (hasStatus(u, 'blood_oath_cup')) addSense(u, getTunedStatusNumber('blood_oath_cup', 0, 2));
+        },
+        onResolveAction(u, ctx) {
+          if (u.pendingActiveId === 'mio_ranhong') u.mioRanhongPendingTurn = ctx.state.turn;
+        },
+        onAttackEnd(u, target, ctx) {
+          if (!u || u.hp <= 0 || !target || target.hp <= 0 || target.teamIdx === u.teamIdx) return;
+          if (u.mioBenishioTurn === ctx.state.turn || getStatus(target, 'kesshou') < 20) return;
+          u.mioBenishioTurn = ctx.state.turn;
+          executeMioBenishio(u, target, ctx);
+        },
+        onAllyAfterAttack(u, attacker, target, ctx) {
+          if (!u || u.hp <= 0 || !attacker || attacker.id === u.id || !target || target.hp <= 0 || target.teamIdx === u.teamIdx) return;
+          if (u.mioBenishioTurn === ctx.state.turn || getStatus(target, 'kesshou') < 20) return;
+          u.mioBenishioTurn = ctx.state.turn;
+          executeMioBenishio(u, target, ctx);
+        },
+        onTurnEnd(u, ctx) {
+          const vortex = getStatus(u, 'mio_blood_vortex');
+          if (u.mioWatatenActiveTurn === ctx.state.turn) {
+            if (vortex > 0) {
+              removeStatus(u, 'mio_blood_vortex');
+              const healMultiplier = getTunedJobDescNumber('mio', 'ex', 0, 2, 5);
+              const healCap = getTunedJobDescNumber('mio', 'ex', 0, 3, 100);
+              const heal = Math.min(healCap, vortex * healMultiplier);
+              healUnit(u, heal, `${u.name}は「水天一赫」により血渦を全て消耗し、体力${heal}回復！`, `${getPublicName(u)}が血渦を燃やし、体力を${heal}回復した。`);
+            }
+            u.mioWatatenActiveTurn = -1;
+          } else if (vortex > 0) {
+            const consume = getTunedStatusNumber('mio_blood_vortex', 2, 1);
+            const heal = getTunedStatusNumber('mio_blood_vortex', 3, 10);
+            setStatus(u, 'mio_blood_vortex', Math.max(0, vortex - consume), u);
+            healUnit(u, heal, `${u.name}は「血渦」を${consume}消耗し、体力${heal}回復！`, `${getPublicName(u)}の血渦が巡り、体力を${heal}回復した。`);
+          }
+        },
+        getExName(u) {
+          return hasStatus(u, 'mio_red_tide_used') ? '水天一赫' : '赤潮';
+        },
+        getExDescription(u) {
+          return hasStatus(u, 'mio_red_tide_used')
+            ? '即時発動・控え/行動問わず使用可能。このターン血渦上限を無視。敵全体の血傷を消去し、消去した血傷合計の半分だけ血渦を獲得。ターン終了時、血渦を全消耗して消耗値×5（最大100）回復。'
+            : '即時発動。魔術:赤潮を獲得する。以後のEXは水天一赫に変化する。';
+        }
+      }
+    },
+
     four_heavenly: {
       id: 'four_heavenly',
       name: '四天王　構成員',
@@ -3775,7 +4053,7 @@
         onHit(u, target, dmg, isFollowUp, label) {
           if (!target || target.hp <= 0 || dmg <= 0) return;
           if (label === '貫き通す' && (u.tamakiPierceTargetBloodBeforeHit || 0) >= 3) {
-            setStatus(target, 'tamaki_kurotsuki_blood', 3, u); // 今ターン終了後、次の2ターン有効
+            setStatus(target, 'tamaki_kurotsuki_blood', 3, u); /// 今ターン終了後、次の2ターン有効
             addSecretLog(u, `${target.name}に「黒突き-血傷」を付与した！`, `${getPublicName(target)}に「黒い血」の侵食が刻まれた。`, '#60a5fa');
           }
           if (hasStatus(u, 'tamaki_illusion_sword')) {
@@ -4176,7 +4454,7 @@
   const JOB_LIST = Object.values(JOBS);
 
 
-  // 基礎訓練用CPU専用ユニット。JOB_LIST作成後に登録するため、プレイヤー編成には表示されない。
+  /// 基礎訓練用CPU専用ユニット。JOB_LIST作成後に登録するため、プレイヤー編成には表示されない。
   JOBS.training_cpu_plain = {
     id: 'training_cpu_plain', name: '無能力訓練兵', shortName: '訓練兵',
     tagline: 'スキル・パッシブ・EXを持たず、数値選択と通常攻撃のみを行うCPU',
@@ -4186,7 +4464,7 @@
     hooks: {}
   };
 
-  // トレーニング用CPU編成。各形式で前衛・控えの順に配置する。
+  /// トレーニング用CPU編成。各形式で前衛・控えの順に配置する。
   const TRAINING_CPU_PRESETS = [
     { id: 'occupation', title: '新民党・占領チーム', desc: '翔を前衛に、光と有紗が連携する火傷・制圧編成。', style: 'occupation',
       rosters: { '1vs1': ['sho'], '2vs2': ['sho', 'hikaru'], '3vs3': ['sho', 'hikaru', 'arisa'] } },
@@ -4225,7 +4503,7 @@
     { id: 'progress_flame', name: '魔法:進歩の炎', rank: 3, desc: '火傷付与量+1。火傷が10以上付与された敵に攻撃時、対象が「抑えつける炎」を持たなければ「抑えつける炎」を付与する。抑えつける炎：選択数値-2。アクティブスキルにより選択数値を固定・上昇させている時、選択数値-5。', flavor: 'その燃える縄に縛られれば、魔力の流動は完全に停止する。' }
   ];
 
-  // EXチャージ条件と共通魔法も、説明文中の数値をセルフ調整対象にする。
+  /// EXチャージ条件と共通魔法も、説明文中の数値をセルフ調整対象にする。
   for (const [jobId, job] of Object.entries(JOBS)) {
     if (job.ex && typeof job.ex.chargeCond === 'string') {
       const path = `job|${jobId}|ex|chargeCond`;
@@ -4234,12 +4512,12 @@
   }
   for (const magic of MAGIC_DEFS) SELF_TUNING_MAGIC_DEFAULTS[`magic|${magic.id}|desc`] = String(magic.desc || '');
 
-  // ============================================================================
-  // 6. ゲーム状態管理 (STATE)
-  // ============================================================================
+  /// ============================================================================
+  /// 6. ゲーム状態管理 (STATE)
+  /// ============================================================================
   const STATE = {
-    screen: 'TITLE', // TITLE, P1_JOB, P2_JOB, P1_SELECT, PASS_TO_P2, P2_SELECT, TURN_RESULT, GAME_END
-    mode: '1vs1',    // '1vs1', '2vs2', '3vs3'
+    screen: 'TITLE', /// TITLE, P1_JOB, P2_JOB, P1_SELECT, PASS_TO_P2, P2_SELECT, TURN_RESULT, GAME_END
+    mode: '1vs1',    /// '1vs1', '2vs2', '3vs3'
     training: { enabled: false, kind: null, presetId: null },
     seriesSetupType: null,
     seriesDraftCount: 3,
@@ -4263,16 +4541,16 @@
     winnerText: '',
     pendingGameEnd: false,
 
-    // タイムライン演出再生
+    /// タイムライン演出再生
     isRecordingTimeline: false,
     playbackQueue: [],
     playbackTimer: 0,
     autoScrollLogs: true,
 
-    // 推論・看破データ (playerIdx -> targetUnitId -> { memoJobId, pendingGuessJobId, guessLockTurns })
+    /// 推論・看破データ (playerIdx -> targetUnitId -> { memoJobId, pendingGuessJobId, guessLockTurns })
     intel: [{}, {}],
 
-    // UI操作・スクロール・ヒット領域
+    /// UI操作・スクロール・ヒット領域
     hitButtons: [],
     scrollAreas: [],
     scrollOffsets: {},
@@ -4284,10 +4562,10 @@
     dragStartScroll: 0,
     pointerMoved: false,
 
-    // モーダル管理
+    /// モーダル管理
     modal: null,
 
-    // 演出用
+    /// 演出用
     shakeTimer: 0,
     particles: [],
     popups: [],
@@ -4295,11 +4573,11 @@
     screenFlash: null
   };
 
-  // ==========================================================================
-  // P2P対戦（PeerJS / WebRTC DataChannel）
-  // シグナリングはPeerJS Cloud、戦闘データは原則ブラウザ間で直接送受信。
-  // ホストが唯一の戦闘解決者となり、結果スナップショットを参加者へ配布する。
-  // ==========================================================================
+  /// ==========================================================================
+  /// P2P対戦（PeerJS / WebRTC DataChannel）
+  /// シグナリングはPeerJS Cloud、戦闘データは原則ブラウザ間で直接送受信。
+  /// ホストが唯一の戦闘解決者となり、結果スナップショットを参加者へ配布する。
+  /// ==========================================================================
   let peerJsLoadPromise = null;
 
   function ensurePeerJsLoaded() {
@@ -4348,8 +4626,8 @@
     if (message) STATE.p2p.waitingMessage = message;
   }
 
-  // DataChannel/PeerJSの単一メッセージ上限を避けるため、大きなJSONは小分けにして送信する。
-  // 文字単位で分割するため、日本語やサロゲートペアを含むJSONも安全に再結合できる。
+  /// DataChannel/PeerJSの単一メッセージ上限を避けるため、大きなJSONは小分けにして送信する。
+  /// 文字単位で分割するため、日本語やサロゲートペアを含むJSONも安全に再結合できる。
   const P2P_CHUNK_CHARS = 5000;
   const P2P_MAX_TRANSFER_CHARS = 8 * 1024 * 1024;
   let p2pTransferCounter = 0;
@@ -4364,7 +4642,7 @@
         p.sendQueue.length = 0;
         return;
       }
-      // RTCDataChannelの送信バッファが膨らみすぎないように間隔を空ける。
+      /// RTCDataChannelの送信バッファが膨らみすぎないように間隔を空ける。
       const channel = conn.dataChannel;
       if (channel && Number(channel.bufferedAmount) > 512 * 1024) {
         p.sendTimer = setTimeout(sendNext, 25);
@@ -4432,7 +4710,7 @@
     }
     let buffer = p.chunkBuffers.get(id);
     if (!buffer) {
-      // 未完了転送を蓄積しすぎないよう、古い受信データから破棄する。
+      /// 未完了転送を蓄積しすぎないよう、古い受信データから破棄する。
       if (p.chunkBuffers.size >= 4) {
         const oldest = p.chunkBuffers.keys().next().value;
         p.chunkBuffers.delete(oldest);
@@ -4560,7 +4838,7 @@
   function p2pApplyUnit(unit, data) {
     if (!unit || !data) return;
     const identityKeys = ['job', 'id', 'jobId', 'name', 'shortName', 'teamIdx', 'slotIdx'];
-    // 送信元で削除された動的フィールドを受信側にも反映し、古い状態の残留を防ぐ。
+    /// 送信元で削除された動的フィールドを受信側にも反映し、古い状態の残留を防ぐ。
     for (const key of Object.keys(unit)) {
       if (!identityKeys.includes(key) && !Object.prototype.hasOwnProperty.call(data, key)) delete unit[key];
     }
@@ -4626,10 +4904,10 @@
       side,
       turn: STATE.turn,
       activeIdx: STATE.activeIdx[side],
-      // ターン開始時点から変化した unit プロパティだけ送る。
+      /// ターン開始時点から変化した unit プロパティだけ送る。
       unitChanges: p2pBuildUnitChanges(),
       intel: p2pEncode(STATE.intel[side]),
-      // 相手視点で追加された秘密ログのみ送信し、過去ログの再送を避ける。
+      /// 相手視点で追加された秘密ログのみ送信し、過去ログの再送を避ける。
       logsForOpponent: p2pEncode((STATE.logsByPlayer[1 - side] || []).slice(logStart)),
       turnPublicLogs: p2pEncode((STATE.turnPublicLogs || []).slice(publicStart)),
       magicInkTriggered: STATE.magicInkTriggeredThisTurn[side]
@@ -4664,7 +4942,7 @@
   }
 
   function p2pCaptureBattleSnapshot(viewerSide) {
-    // ログはUI表示に必要な直近分だけ送信。アニメーションイベント列は各端末で再構成する。
+    /// ログはUI表示に必要な直近分だけ送信。アニメーションイベント列は各端末で再構成する。
     const compactLogs = entries => (entries || []).slice(-80).map(entry => ({
       text: String(entry?.text || ''), color: String(entry?.color || '#e2e8f0'), turn: Number(entry?.turn) || STATE.turn
     }));
@@ -4679,7 +4957,7 @@
       viewerIntel: p2pEncode(STATE.intel[viewerSide] || {}),
       turnPublicLogs: p2pEncode(publicLogs),
       turnStartLogEntries: p2pEncode(compactLogs(STATE.turnStartLogEntries)),
-      // displayedPublicLogs/playbackQueueは演出用で、戦闘状態の同期には不要。
+      /// displayedPublicLogs/playbackQueueは演出用で、戦闘状態の同期には不要。
       playbackTimer: 0,
       turnStartPreparedFor: STATE.turnStartPreparedFor,
       pendingGameEnd: !!STATE.pendingGameEnd,
@@ -4700,7 +4978,7 @@
     STATE.activeIdx = [...snapshot.activeIdx];
     const viewer = STATE.p2p.localSide;
     if (snapshot.viewerSide === viewer) {
-      // 端末側で記録された即時発動ログを保持しつつ、ホスト解決分を統合する。
+      /// 端末側で記録された即時発動ログを保持しつつ、ホスト解決分を統合する。
       STATE.logsByPlayer[viewer] = p2pUniqueMerge(STATE.logsByPlayer[viewer], p2pDecode(snapshot.viewerLogs || []));
       STATE.intel[viewer] = p2pDecode(snapshot.viewerIntel || {});
     }
@@ -4980,8 +5258,8 @@
     const unique = [...new Set(candidates.map(c => c.value))];
     if (unique.length === 1) return unique[0];
 
-    // 同じ基準値が同一説明文内に複数ある場合は、実行中フック内では呼出順で対応。
-    // フック外の共通処理ではターン・意味ごとのカウンターを使い、毎ターン初期化する。
+    /// 同じ基準値が同一説明文内に複数ある場合は、実行中フック内では呼出順で対応。
+    /// フック外の共通処理ではターン・意味ごとのカウンターを使い、毎ターン初期化する。
     let counters;
     if (useContext) {
       counters = context.counters;
@@ -4998,7 +5276,7 @@
     return candidates[Math.min(count, candidates.length - 1)].value;
   }
 
-  // 既存の固有フックを呼ぶ際、現在発動中のスキル説明を数値パラメータの参照元にする。
+  /// 既存の固有フックを呼ぶ際、現在発動中のスキル説明を数値パラメータの参照元にする。
   function installSelfTuningHookBridge() {
     for (const job of Object.values(JOBS)) {
       if (!job.hooks) continue;
@@ -5069,7 +5347,7 @@
         const before = text.slice(0, charIndex);
         return [...before.matchAll(tokenRegex)].length;
       };
-      // 固定選択数値。閾値条件（「以上」「以下」）は対象にしない。
+      /// 固定選択数値。閾値条件（「以上」「以下」）は対象にしない。
       const fixedNumRegex = /(?:選択数値|数値)(?:を|は)?\s*([＋+\-−]?\d+(?:\.\d+)?)(?=\s*(?:、|・|とする|に固定|で固定))/g;
       let m;
       while ((m = fixedNumRegex.exec(text)) !== null) {
@@ -5083,7 +5361,7 @@
         const idx = tokenIndexAt(m.index + m[0].indexOf(m[1]));
         if (Math.abs(preview.consume - base) < 1e-9) preview.consume = getSelfTuningPathTokenValue(path, idx);
       }
-      // 選択数値への加算・減算は、フックが適用した実差分と説明文の値を照合して反映。
+      /// 選択数値への加算・減算は、フックが適用した実差分と説明文の値を照合して反映。
       const bonusRegex = /選択数値(?:が)?(?:追加で)?\s*([＋+\-−])\s*(\d+(?:\.\d+)?)/g;
       while ((m = bonusRegex.exec(text)) !== null) {
         const sign = (m[1] === '-' || m[1] === '−') ? -1 : 1;
@@ -5144,9 +5422,9 @@
     return 1;
   }
 
-  // ============================================================================
-  // 7. ユニット生成・ステータス・バフ操作ヘルパー
-  // ============================================================================
+  /// ============================================================================
+  /// 7. ユニット生成・ステータス・バフ操作ヘルパー
+  /// ============================================================================
   let unitUidCounter = 1;
 
   function createUnit(jobId, teamIdx, slotIdx) {
@@ -5170,7 +5448,7 @@
       statusSourceTeams: {},
       activeCds: {},
 
-      // 行動選択用
+      /// 行動選択用
       selectedNum: 50,
       pendingActiveId: null,
       pendingActiveSecondaryId: null,
@@ -5181,14 +5459,14 @@
       loveLetterTargetId: null,
       loveLetterAppliedTurn: 0,
 
-      // 解決時計算用
+      /// 解決時計算用
       resolvedNum: 50,
       resolvedConsume: 50,
       finalMatchNum: 50,
       wonMainMatch: false,
       mainActionCancelled: false,
 
-      // 情報非対称
+      /// 情報非対称
       revealedToOpp: false
     };
     if (job.hooks.onInitUnit) job.hooks.onInitUnit(u);
@@ -5273,6 +5551,7 @@
     if (hasStatus(attacker, 'four_tech_heel_buff')) rate += getTunedStatusNumber('four_tech_heel_buff', 0, getTunedValue('four_heavenly.heelWeakpointRate', 5));
     if (target && hasStatus(target, 'gen_command_confidence')) rate += getTunedStatusNumber('gen_command_confidence', 0, 0.4);
     if (hasTeamMagic(attacker, 'prototype_mover')) rate += getTunedMagicNumber('prototype_mover', 1, 5);
+    rate += Math.max(0, Number(attacker.mioWeakpointRateBonus) || 0);
     if (attacker.shoWeakpointFloorTurn === STATE.turn) rate = Math.max(50, rate);
     if (attacker.fourTechHeelInFollowUp) rate = Math.max(getTunedJobDescNumber('four_heavenly', 'follow', 0, 1, 25), rate);
     return Math.max(0, Math.min(100, rate));
@@ -5284,15 +5563,29 @@
     const rate = getWeakpointRate(attacker, target);
     if (rate <= 0 || Math.random() * 100 >= rate) return false;
     if (sense > 0) {
-      const next = sense > getTunedStatusNumber('sensitivity', 1, 50) ? sense * getTunedStatusNumber('sensitivity', 2, 0.9) : Math.max(0, sense - getTunedStatusNumber('sensitivity', 3, 1));
+      // 感性の説明文トークン順: [弱点率%, 消耗数, 高感性閾値, 高感性時倍率, 固定弱点ダメージ%]
+      // 閾値・倍率・消耗数の参照番号を説明文と一致させる。
+      const highSenseThreshold = getTunedStatusNumber('sensitivity', 2, 50);
+      const highSenseDecay = getTunedStatusNumber('sensitivity', 3, 0.9);
+      const normalSenseCost = getTunedStatusNumber('sensitivity', 1, 1);
+      const next = sense > highSenseThreshold
+        ? sense * highSenseDecay
+        : Math.max(0, sense - normalSenseCost);
       setStatus(attacker, 'sensitivity', next, attacker);
     }
-    if (hasStatus(attacker, 'clear_sense') && ordinaryDamage > 0) {
+    if ((hasStatus(attacker, 'clear_sense') || hasStatus(attacker, 'rua_cup_clear_sense')) && ordinaryDamage > 0) {
       const clearSenseMultiplier = getTunedStatusNumber('clear_sense', 0, 1.2);
       const bonus = Math.max(0, Math.floor(ordinaryDamage * Math.max(0, clearSenseMultiplier - 1)));
       if (bonus > 0) dealDirectDamage(attacker, target, bonus, '澄んだ感性・弱点増幅');
     }
-    const amount = Math.max(1, Math.floor(target.maxHp * getTunedStatusNumber('sensitivity', 4, 0.02)));
+    if (hasStatus(attacker, 'blood_oath_cup') && sense >= getTunedStatusNumber('blood_oath_cup', 1, 20)) {
+      const currentSense = getStatus(attacker, 'sensitivity');
+      if (currentSense > 0) setStatus(attacker, 'sensitivity', Math.max(0, currentSense - getTunedStatusNumber('blood_oath_cup', 2, 1)), attacker);
+      if (target.hp > 0) applyKesshou(target, getTunedStatusNumber('blood_oath_cup', 3, 3), attacker);
+    }
+    // 説明文の「最大体力の2%」は自己調整上2として扱うため、実倍率に変換する。
+    const weakpointDamagePercent = getTunedStatusNumber('sensitivity', 4, 2);
+    const amount = Math.max(1, Math.floor(target.maxHp * Math.max(0, weakpointDamagePercent) / 100));
     addSecretLog(attacker, `${attacker.name}の「感性」が弱点を捉えた！弱点率${rate.toFixed(1)}%、追加固定ダメージ${amount}。`, `${getPublicName(attacker)}の攻撃が弱点を捉えた！`, '#c4b5fd');
     dealDirectDamage(attacker, target, amount, '弱点ダメージ');
     return true;
@@ -5324,7 +5617,7 @@
     if (!def) return false;
     if (viewerIdx === 0 || viewerIdx === 1) {
       if (isStatusKnownToViewer(u, statusId, viewerIdx, isFullReveal)) return true;
-      // 自軍ユニット上の効果は存在だけ見せ、敵由来なら詳細を伏せる。
+      /// 自軍ユニット上の効果は存在だけ見せ、敵由来なら詳細を伏せる。
       if (u.teamIdx === viewerIdx) return true;
       return !!def.isPublic;
     }
@@ -5358,7 +5651,7 @@
     const def = STATUS_DEFS[statusId];
     if (prev <= 0 && def && STATE.teams[u.teamIdx]) {
       const team = STATE.teams[u.teamIdx];
-      // 佐藤 深沙の「本流双剣術-真理」自動付与連動
+      /// 佐藤 深沙の「本流双剣術-真理」自動付与連動
       if (def.isHonryuuSoukenEffect && statusId !== 'honryuu_souken_shinri') {
         const misa = team.find(m => m.hp > 0 && m.job.id === 'misa' && !hasStatus(m, 'misa_sealed_by_saku'));
         if (misa && !hasStatus(u, 'honryuu_souken_shinri')) {
@@ -5368,7 +5661,7 @@
           addSecretLog(misa, `${misa.name}の[本流双剣術師範]により${u.name}に「本流双剣術-真理」付与！`, `${getPublicName(misa)}のパッシブにより${getPublicName(u)}に「不明」な効果が付与！`, '#f472b6');
         }
       }
-      // アリア・メノンの「強化-造物」自動付与連動
+      /// アリア・メノンの「強化-造物」自動付与連動
       if (def.isKyoukaBuff && statusId !== 'buff_kyouka_zoubutsu') {
         const aria = team.find(m => m.hp > 0 && m.job.id === 'aria' && m.id !== u.id && !hasStatus(m, 'misa_sealed_by_saku'));
         if (aria && !hasStatus(u, 'buff_kyouka_zoubutsu')) {
@@ -5385,6 +5678,7 @@
   function removeStatus(u, statusId) {
     delete u.statuses[statusId];
     delete u.statusSources[statusId];
+    if (statusId === 'kesshou') delete u.kesshouSourceLedger;
     if (statusId === 'suppression_flame') delete u.suppressionFlameFromProgressMagic;
     if (u.statusSourceTeams) delete u.statusSourceTeams[statusId];
     if (statusId === 'battle_line_withdrawn' && u.job && u.job.id === 'muneharu') syncMahiroLinkedRetreatForTeam(u.teamIdx, STATE);
@@ -5530,18 +5824,349 @@
     return next - before;
   }
 
+  function getKesshouSourceLedgerTotal(target) {
+    const ledger = target && target.kesshouSourceLedger;
+    return ledger ? Object.values(ledger).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0) : 0;
+  }
+
+  function syncKesshouSourceLedgerAfterDecay(target, oldTotal, newTotal) {
+    if (!target) return;
+    if (!(newTotal > 0)) { delete target.kesshouSourceLedger; return; }
+    const ledger = target.kesshouSourceLedger || (target.kesshouSourceLedger = {});
+    let tracked = getKesshouSourceLedgerTotal(target);
+    if (tracked < oldTotal) {
+      ledger.__untracked = (ledger.__untracked || 0) + (oldTotal - tracked);
+      tracked = oldTotal;
+    }
+    if (!(tracked > 0)) { ledger.__untracked = newTotal; return; }
+    const scale = newTotal / tracked;
+    for (const key of Object.keys(ledger)) ledger[key] = Math.max(0, (Number(ledger[key]) || 0) * scale);
+    const scaled = getKesshouSourceLedgerTotal(target);
+    if (Math.abs(scaled - newTotal) > 1e-8) ledger.__untracked = Math.max(0, (ledger.__untracked || 0) + newTotal - scaled);
+  }
+
+  function getRuaKesshouContributionTotal(rua) {
+    if (!rua || !STATE.teams) return 0;
+    let total = 0;
+    for (const unit of [...STATE.teams[0], ...STATE.teams[1]]) {
+      if (unit.hp <= 0) continue;
+      total += Math.max(0, Number(unit.kesshouSourceLedger && unit.kesshouSourceLedger[rua.id]) || 0);
+    }
+    return total;
+  }
+
+  function checkRuaGrowthUnlock(rua) {
+    if (!rua || rua.job.id !== 'rua' || rua.ruaGrowthUnlocked || rua.hp <= 0) return false;
+    const useThreshold = getTunedJobDescNumber('rua', 'passive', 1, 0, 3);
+    const bloodThreshold = getTunedJobDescNumber('rua', 'passive', 1, 1, 40);
+    const bloodTotal = getRuaKesshouContributionTotal(rua) + getStatus(rua, 'blood_flow_overdrive');
+    if ((rua.ruaBlowbackUses || 0) >= useThreshold || bloodTotal >= bloodThreshold || rua.ruaAllyDeathTriggered) {
+      rua.ruaGrowthUnlocked = true;
+      setStatus(rua, 'rua_kyouka_katana', 1, rua);
+      setStatus(rua, 'rua_magic_coagulation', 1, rua);
+      addSecretLog(rua, `${rua.name}は「強化-刀」と「魔術:凝血」を獲得した！`, `${getPublicName(rua)}が二つの新たな力を獲得した！`, '#b91c1c');
+      return true;
+    }
+    return false;
+  }
+
+  function addRuaBloodFlow(carrier, amount) {
+    if (!carrier || carrier.hp <= 0 || !(amount > 0)) return 0;
+    const current = getStatus(carrier, 'blood_flow_overdrive');
+    const max = getTunedStatusNumber('blood_flow_overdrive', 0, 100);
+    const next = Math.min(max, current + amount);
+    const gained = Math.max(0, next - current);
+    if (gained > 0) setStatus(carrier, 'blood_flow_overdrive', next, carrier);
+    /// 芦安のEXチャージは血流過速の上限超過分も計上する。
+    if (carrier.job.id === 'rua') addExCharge(carrier, amount * getTunedJobFieldNumber('rua', 'chargeCond', 0, 2));
+    if (carrier.job.id === 'rua') checkRuaGrowthUnlock(carrier);
+    if (gained > 0) addSecretLog(carrier, `${carrier.name}は「血流過速」${gained}獲得（${next}/${max}）。`, `${getPublicName(carrier)}の血流が加速した。`, '#b91c1c');
+    return gained;
+  }
+
+  function triggerRuaTachikaze(sourceUnit, target) {
+    if (!sourceUnit || !target || !sourceUnit.job || sourceUnit.job.bloodHouse !== '刀家' || target.hp <= 0 || target.teamIdx === sourceUnit.teamIdx) return;
+    const team = STATE.teams[sourceUnit.teamIdx] || [];
+    const ruas = team.filter(m => m.job.id === 'rua' && m.hp > 0 && !hasStatus(m, 'misa_sealed_by_saku') && !hasStatus(m, 'battle_line_withdrawn') && m.id !== sourceUnit.id && m.ruaTachikazeTurn !== STATE.turn);
+    for (const rua of ruas) {
+      rua.ruaTachikazeTurn = STATE.turn;
+      const base = getTunedJobDescNumber('rua', 'follow', 1, 0, 10);
+      const flowThreshold = getTunedJobDescNumber('rua', 'follow', 1, 1, 50);
+      const flowBonus = getTunedJobDescNumber('rua', 'follow', 1, 2, 10);
+      const flowBonusNum = getStatus(rua, 'blood_flow_overdrive') >= flowThreshold ? flowBonus : 0;
+      const bloodStep = Math.max(1, getTunedJobDescNumber('rua', 'follow', 1, 4, 10));
+      const perStep = getTunedJobDescNumber('rua', 'follow', 1, 5, 50);
+      const maxPct = getTunedJobDescNumber('rua', 'follow', 1, 6, 100);
+      const damagePercent = Math.min(maxPct, Math.floor(getStatus(target, 'kesshou') / bloodStep) * perStep);
+      const power = base + flowBonusNum;
+      executeMultiHitFollowUp(rua, target, power, 1, { state: STATE }, '太刀風', {
+        damageRate: 1 + damagePercent / 100,
+        beforeHit: (attacker) => addSense(attacker, getTunedJobDescNumber('rua', 'follow', 1, 3, 3)),
+        onHitResolved: (attacker, victim) => {
+          if (victim.hp > 0) applyKesshou(victim, getTunedJobDescNumber('rua', 'follow', 1, 7, 2), attacker);
+        }
+      });
+    }
+  }
+
   function applyKesshou(target, amount, sourceUnit = null) {
     amount = getSelfTunedHookArgument(sourceUnit, amount, '血傷');
     if (target.hp <= 0 || amount <= 0) return;
     if (sourceUnit && hasTeamMagic(sourceUnit, 'self_harness') && ['rio', 'kuroha'].includes(sourceUnit.job.id)) amount += getTunedMagicNumber('self_harness', 2, 1);
+    if (sourceUnit && sourceUnit.job && sourceUnit.job.id === 'rua' && getStatus(sourceUnit, 'blood_flow_overdrive') >= getTunedStatusNumber('blood_flow_overdrive', 1, 30)) {
+      amount += getTunedStatusNumber('blood_flow_overdrive', 2, 1);
+    }
     amount += getGenDebuffApplicationBonus(target);
     const cur = getStatus(target, 'kesshou');
+    const ledger = target.kesshouSourceLedger || (target.kesshouSourceLedger = {});
+    const tracked = getKesshouSourceLedgerTotal(target);
+    if (tracked < cur) ledger.__untracked = (ledger.__untracked || 0) + (cur - tracked);
+    const sourceKey = sourceUnit && sourceUnit.id ? sourceUnit.id : '__untracked';
+    ledger[sourceKey] = (Number(ledger[sourceKey]) || 0) + amount;
     setStatus(target, 'kesshou', cur + amount, sourceUnit);
     addPublicLog(`${target.name}に「血傷」+${amount}（合計:${cur + amount}）`, '#f43f5e');
+    if (sourceUnit && sourceUnit.job && sourceUnit.job.id === 'rua') checkRuaGrowthUnlock(sourceUnit);
+    if (sourceUnit && sourceUnit.job) triggerRuaTachikaze(sourceUnit, target);
     if (hasStatus(target, 'tamaki_kurotsuki_blood')) addHacking(target, 1, sourceUnit || target);
   }
 
-  // 回転動力操作
+  function executeRuaBlowback(rua, attacker, ctx, wasKatayaAllyAttacked = false) {
+    if (!rua || !attacker || attacker.hp <= 0 || rua.hp <= 0 || rua.ruaBlowbackTurn === ctx.state.turn) return false;
+    rua.ruaBlowbackTurn = ctx.state.turn;
+    rua.bloodTieResponseTurn = ctx.state.turn;
+    rua.ruaBlowbackUses = (rua.ruaBlowbackUses || 0) + 1;
+    const base = getTunedJobDescNumber('rua', 'follow', 0, 0, 15);
+    const hits = Math.max(1, Math.min(10, Math.round(getTunedJobDescNumber('rua', 'follow', 0, 1, 2))));
+    const bloodStep = Math.max(1, getTunedJobDescNumber('rua', 'follow', 0, 2, 3));
+    const bloodPerStep = getTunedJobDescNumber('rua', 'follow', 0, 3, 5);
+    const maxBloodBonus = getTunedJobDescNumber('rua', 'follow', 0, 4, 10);
+    const flowThreshold = getTunedJobDescNumber('rua', 'follow', 0, 5, 30);
+    const flowBonus = getTunedJobDescNumber('rua', 'follow', 0, 6, 5);
+    const bloodBonus = Math.min(maxBloodBonus, Math.floor(getStatus(attacker, 'kesshou') / bloodStep) * bloodPerStep);
+    const flowAdd = getStatus(rua, 'blood_flow_overdrive') >= flowThreshold ? flowBonus : 0;
+    const power = base + bloodBonus + flowAdd;
+    const perHitDamageRates = Array.from({ length: hits }, (_, i) => i === 1 && wasKatayaAllyAttacked ? 1.2 : 1);
+    executeMultiHitFollowUp(rua, attacker, power, hits, ctx, '吹き返し', {
+      perHitDamageRates,
+      onHitResolved: (source, victim, index) => {
+        if (index === 0 && victim.hp > 0) applyKesshou(victim, getTunedJobDescNumber('rua', 'follow', 0, 8, 2), source);
+        if (index === 1) {
+          addSense(source, getTunedJobDescNumber('rua', 'follow', 0, 10, 2));
+          if (wasKatayaAllyAttacked && victim.hp > 0) applyKesshou(victim, getTunedJobDescNumber('rua', 'follow', 0, 12, 4), source);
+        }
+      }
+    });
+    checkRuaGrowthUnlock(rua);
+    return true;
+  }
+
+  function addMioBloodVortex(mio, amount) {
+    if (!mio || mio.job.id !== 'mio' || mio.hp <= 0 || !(amount > 0)) return 0;
+    const current = getStatus(mio, 'mio_blood_vortex');
+    const max = mio.mioIgnoreVortexCapTurn === STATE.turn ? 999999 : getTunedStatusNumber('mio_blood_vortex', 0, 7);
+    const next = Math.min(max, current + amount);
+    const gained = Math.max(0, next - current);
+    if (gained > 0) {
+      setStatus(mio, 'mio_blood_vortex', next, mio);
+      addSecretLog(mio, `${mio.name}は「血渦」${gained}獲得（${next}/${max === 999999 ? '上限無視' : max}）。`, `${getPublicName(mio)}の血渦が増幅した。`, '#dc2626');
+    }
+    return gained;
+  }
+
+  function consumeMioKesshou(target) {
+    if (!target) return 0;
+    const amount = getStatus(target, 'kesshou');
+    if (amount <= 0) return 0;
+    syncKesshouSourceLedgerAfterDecay(target, amount, 0);
+    removeStatus(target, 'kesshou');
+    return amount;
+  }
+
+  function beginMioFollowUp(mio) {
+    if (!mio) return;
+    mio.mioFollowUpHitTargetIds = [];
+  }
+
+  function recordMioFollowUpHit(mio, target) {
+    if (!mio || !target) return;
+    const ids = mio.mioFollowUpHitTargetIds || (mio.mioFollowUpHitTargetIds = []);
+    if (!ids.includes(target.id)) ids.push(target.id);
+  }
+
+  function finishMioFollowUp(mio, skillName) {
+    if (!mio) return;
+    const count = (mio.mioFollowUpHitTargetIds || []).length;
+    const perTarget = getTunedJobFieldNumber('mio', 'chargeCond', 0, 10);
+    const cap = getTunedJobFieldNumber('mio', 'chargeCond', 1, 25);
+    const gain = Math.min(cap, count * perTarget);
+    if (gain > 0) {
+      addExCharge(mio, gain);
+      addSecretLog(mio, `${mio.name}の[${skillName}]が終了。命中した敵${count}体によりEXチャージ+${gain}%。`, `${getPublicName(mio)}の追撃が複数の敵を捉え、EXチャージが増加した。`, '#dc2626');
+    }
+    mio.mioFollowUpHitTargetIds = [];
+  }
+
+  function executeMioFollowUpHit(mio, target, power, label, options = {}) {
+    if (!mio || !target || target.hp <= 0) return 0;
+    return executeNormalFollowUp(mio, target, power, { state: STATE }, label, null, {
+      damageRate: Number.isFinite(options.damageRate) ? options.damageRate : 1,
+      onHitResolved: (source, victim, ctx, actualDamage) => {
+        recordMioFollowUpHit(source, victim);
+        if (typeof options.onHitResolved === 'function') options.onHitResolved(source, victim, ctx, actualDamage);
+      }
+    });
+  }
+
+  function executeMioBenishio(mio, target, ctx) {
+    if (!mio || mio.hp <= 0 || !target || target.hp <= 0) return false;
+    beginMioFollowUp(mio);
+    if (hasStatus(mio, 'mio_magic_red_tide')) {
+      const consumed = consumeMioKesshou(target);
+      const gain = Math.floor(consumed / Math.max(1, getTunedStatusNumber('mio_magic_red_tide', 0, 7)));
+      if (gain > 0) addMioBloodVortex(mio, gain);
+      if (consumed > 0) addSecretLog(mio, `${mio.name}の「魔術:赤潮」が${target.name}の血傷${consumed}を全て消耗し、血渦${gain}を得た！`, `${getPublicName(mio)}が敵の血傷を吸い上げ、血渦へ変えた。`, '#dc2626');
+    }
+    if (!hasStatus(mio, 'clear_sense')) setStatus(mio, 'clear_sense', 1, mio);
+    const targetHadBloodBeforeHit = getStatus(target, 'kesshou') > 0;
+    executeMioFollowUpHit(mio, target, getTunedJobDescNumber('mio', 'follow', 2, 0, 12), '紅潮', {
+      onHitResolved: (source, victim) => {
+        if (!targetHadBloodBeforeHit && victim.hp > 0) applyKesshou(victim, getTunedJobDescNumber('mio', 'follow', 2, 1, 1), source);
+      }
+    });
+    if (!hasStatus(mio, 'rua_kyouka_katana')) {
+      setStatus(mio, 'rua_kyouka_katana', 1, mio);
+      addSecretLog(mio, `${mio.name}は初めて「紅潮」を使用し「強化-刀」を獲得した！`, `${getPublicName(mio)}が刀家の強化を獲得した。`, '#dc2626');
+    }
+    finishMioFollowUp(mio, '紅潮');
+    return true;
+  }
+
+  function executeMioItten(mio, target, wasKatayaAllyAttacked = false) {
+    if (!mio || mio.hp <= 0) return false;
+    const threshold = wasKatayaAllyAttacked ? 4 : 5;
+    if (getStatus(mio, 'mio_blood_vortex') >= threshold) return executeMioFourSeas(mio, target);
+
+    beginMioFollowUp(mio);
+    addSense(mio, getTunedJobDescNumber('mio', 'follow', 0, 1, 2));
+    mio.mioFollowUpSenseGrantActive = true;
+    mio.mioWeakpointRateBonus = (mio.mioWeakpointRateBonus || 0) + getTunedJobDescNumber('mio', 'follow', 0, 2, 0.2);
+    const targets = getStatus(mio, 'mio_blood_vortex') >= 3
+      ? (STATE.teams[1 - mio.teamIdx] || []).filter(m => m.hp > 0 && !hasStatus(m, 'battle_line_withdrawn'))
+      : (target && target.hp > 0 ? [target] : []);
+    for (const victim of targets) {
+      executeMioFollowUpHit(mio, victim, getTunedJobDescNumber('mio', 'follow', 0, 0, 10), '一天', {
+        onHitResolved: (source, hitTarget) => { if (hitTarget.hp > 0) applyKesshou(hitTarget, getTunedJobDescNumber('mio', 'follow', 0, 6, 2), source); }
+      });
+    }
+    mio.mioFollowUpSenseGrantActive = false;
+    finishMioFollowUp(mio, '一天');
+    return targets.length > 0;
+  }
+
+  function executeMioFourSeas(mio, target) {
+    if (!mio || mio.hp <= 0) return false;
+    beginMioFollowUp(mio);
+    addSense(mio, getTunedJobDescNumber('mio', 'follow', 1, 3, 2));
+    mio.mioFollowUpSenseGrantActive = true;
+    mio.mioWeakpointRateBonus = (mio.mioWeakpointRateBonus || 0) + getTunedJobDescNumber('mio', 'follow', 1, 4, 0.2);
+    const perHitPower = getTunedJobDescNumber('mio', 'follow', 1, 0, 6);
+    const totalHits = Math.max(1, Math.min(10, Math.round(getTunedJobDescNumber('mio', 'follow', 1, 1, 4))));
+    const firstHitCount = Math.max(0, totalHits - 1);
+    const damageDown = Math.abs(getTunedJobDescNumber('mio', 'follow', 1, 2, -50));
+    const firstThree = target && target.hp > 0 ? target : (STATE.teams[1 - mio.teamIdx] || []).find(m => m.hp > 0 && !hasStatus(m, 'battle_line_withdrawn'));
+    if (firstThree) {
+      for (let i = 0; i < firstHitCount && firstThree.hp > 0; i++) {
+        executeMioFollowUpHit(mio, firstThree, perHitPower, '四海', {
+          damageRate: 1 - damageDown / 100,
+          onHitResolved: (source, victim) => { if (victim.hp > 0) applyKesshou(victim, getTunedJobDescNumber('mio', 'follow', 1, 7, 1), source); }
+        });
+      }
+    }
+    const enemies = (STATE.teams[1 - mio.teamIdx] || []).filter(m => m.hp > 0 && !hasStatus(m, 'battle_line_withdrawn'));
+    const totalKesshou = enemies.reduce((sum, enemy) => sum + getStatus(enemy, 'kesshou'), 0);
+    const maxBonus = getTunedJobDescNumber('mio', 'follow', 1, 10, 50);
+    const perStackBonus = getTunedJobDescNumber('mio', 'follow', 1, 9, 10);
+    const bonusPct = Math.min(maxBonus, totalKesshou * perStackBonus);
+    const finalRate = (1 - damageDown / 100) * (1 + bonusPct / 100);
+    for (const victim of enemies) {
+      executeMioFollowUpHit(mio, victim, perHitPower, '四海・水天', { damageRate: finalRate });
+    }
+    mio.mioFollowUpSenseGrantActive = false;
+    finishMioFollowUp(mio, '四海');
+    return !!firstThree || enemies.length > 0;
+  }
+
+  function executeMioRanhong(mio, target) {
+    if (!mio || mio.hp <= 0 || !target || target.hp <= 0 || mio.mioRanhongUsedTurn === STATE.turn) return false;
+    mio.mioRanhongUsedTurn = STATE.turn;
+    const power = getTunedJobDescNumber('mio', 'active', 0, 0, 3);
+    const hits = Math.max(1, Math.min(10, Math.round(getTunedJobDescNumber('mio', 'active', 0, 1, 4))));
+    const bloodAmounts = [
+      getTunedJobDescNumber('mio', 'active', 0, 2, 1),
+      0,
+      getTunedJobDescNumber('mio', 'active', 0, 3, 1),
+      getTunedJobDescNumber('mio', 'active', 0, 4, 3)
+    ];
+    for (let i = 0; i < hits; i++) {
+      if (target.hp <= 0) break;
+      executeNormalFollowUp(mio, target, power, { state: STATE }, '乱紅', null, {
+        onHitResolved: (source, victim) => {
+          if (bloodAmounts[i] > 0 && victim.hp > 0) applyKesshou(victim, bloodAmounts[i], source);
+        }
+      });
+    }
+    return true;
+  }
+
+  function activateMioEx(mio) {
+    if (!mio || mio.job.id !== 'mio' || mio.hp <= 0 || mio.exCharge < 100 || hasStatus(mio, 'misa_sealed_by_saku')) return false;
+    mio.exCharge = 0;
+    if (!hasStatus(mio, 'mio_red_tide_used')) {
+      setStatus(mio, 'mio_red_tide_used', 1, mio);
+      setStatus(mio, 'mio_magic_red_tide', 1, mio);
+      addUnitActionLog(mio, `${mio.name}はEX[赤潮]を即時発動！「魔術:赤潮」を獲得した。`, `${getPublicName(mio)}が血潮を操る魔術を獲得した。`, '#dc2626');
+      return true;
+    }
+    mio.mioIgnoreVortexCapTurn = STATE.turn;
+    mio.mioWatatenActiveTurn = STATE.turn;
+    const enemies = (STATE.teams[1 - mio.teamIdx] || []).filter(m => m.hp > 0 && !hasStatus(m, 'battle_line_withdrawn'));
+    let cleared = 0;
+    for (const enemy of enemies) cleared += consumeMioKesshou(enemy);
+    const gain = Math.floor(cleared / 2);
+    if (gain > 0) addMioBloodVortex(mio, gain);
+    addUnitActionLog(mio, `${mio.name}はEX[水天一赫]を即時発動！敵全体の血傷${cleared}を消去し、血渦${gain}を獲得した。`, `${getPublicName(mio)}が敵全体の血傷を消し去り、血渦へ変換した。`, '#dc2626');
+    return true;
+  }
+
+  function notifyBloodTiesAttacked(target, attacker, ctx) {
+    if (!target || !target.job || target.job.faction !== 'blood_ties') return;
+    const team = ctx.state.teams[target.teamIdx] || [];
+    const carriers = team.filter(m => m.hp > 0 && m.job && m.job.hasBloodLinkPassive && !hasStatus(m, 'misa_sealed_by_saku') && !hasStatus(m, 'battle_line_withdrawn'));
+    if (!carriers.length) return;
+    for (const carrier of carriers) {
+      const selfGain = getTunedJobDescNumber(carrier.job.id, 'passive', 0, 0, 3);
+      const allyGain = target.id !== carrier.id ? getTunedJobDescNumber(carrier.job.id, 'passive', 0, 1, 5) : 0;
+      addRuaBloodFlow(carrier, selfGain + allyGain);
+    }
+    if (!attacker || attacker.hp <= 0) return;
+    const eligible = carriers
+      .filter(m => m.id !== target.id && m.bloodTieResponseTurn !== ctx.state.turn &&
+        (m.job.id !== 'rua' || m.ruaBlowbackTurn !== ctx.state.turn) &&
+        (m.job.id !== 'mio' || m.mioBloodResponseTurn !== ctx.state.turn))
+      .map(m => ({ unit: m, order: team.indexOf(m), rank: Number(m.job.bloodTieRank) || 0 }))
+      .sort((a, b) => b.rank - a.rank || a.order - b.order);
+    if (!eligible.length) return;
+    const responder = eligible[0].unit;
+    responder.bloodTieResponseTurn = ctx.state.turn;
+    if (responder.job.id === 'rua') {
+      executeRuaBlowback(responder, attacker, ctx, target.job && target.job.bloodHouse === '刀家');
+    } else if (responder.job.id === 'mio') {
+      responder.mioBloodResponseTurn = ctx.state.turn;
+      executeMioItten(responder, attacker, target.job && target.job.bloodHouse === '刀家');
+    }
+  }
+
+  /// 回転動力操作
   function addRotationPower(u, amount) {
     amount = getSelfTunedHookArgument(u, amount, '回転動力');
     if (amount <= 0) return;
@@ -5609,7 +6234,7 @@
     }
   }
 
-  // リア・カリントン専用ヘルパー関数群
+  /// リア・カリントン専用ヘルパー関数群
   function getGearShiftStage(u) {
     if (hasStatus(u, 'gear_shift_od')) return 5;
     if (hasStatus(u, 'gear_shift_4')) return 4;
@@ -5702,9 +6327,9 @@
     });
   }
 
-  // ============================================================================
-  // 8. 視点別ログ・秘匿匿名化・掛け合いシステム
-  // ============================================================================
+  /// ============================================================================
+  /// 8. 視点別ログ・秘匿匿名化・掛け合いシステム
+  /// ============================================================================
   function getPublicName(u) {
     if (!u) return '';
     if (u.revealedToOpp) return u.shortName;
@@ -5821,9 +6446,9 @@
     }
   }
 
-  // ============================================================================
-  // 9. 選択可能範囲・プレビュー計算
-  // ============================================================================
+  /// ============================================================================
+  /// 9. 選択可能範囲・プレビュー計算
+  /// ============================================================================
   function getSelectableBounds(u) {
     let min = (u && u.pendingActiveId === 'engine_full') ? 41 : 1;
     let max = 100;
@@ -5848,7 +6473,7 @@
   function applyTunedStatusSelectionDeltas(u, preview) {
     if (!u || !preview) return;
     const explicitlyBound = new Set([
-      'suppression_flame', 'bagua_aptitude_master', 'technology_exchange', 'four_magic_mini_pouch',
+      'suppression_flame', 'bagua_aptitude_master', 'technology_exchange', 'four_magic_mini_pouch', 'blood_flow_overdrive',
       'four_tech_heel_buff', 'four_tech_num_down', 'bagua_kun', 'jingi_homusubi', 'jingi_zagan',
       'hoshikyouka_tenkuu', 'magic_hanentei', 'jingi_koutaikaken', 'daishou_kyousei', 'hageki',
       'shifuku_armor_enhanced', 'kyouka_plain', 'shashutsu_hit', 'dionysus_overload', 'douryoku_chousetsu_debuff', 'owari_perm'
@@ -5879,7 +6504,7 @@
         }
       }
     }
-    // 「終わりにしよう。」はスタック数×5のため、説明文の倍率を直接反映。
+    /// 「終わりにしよう。」はスタック数×5のため、説明文の倍率を直接反映。
     if (hasStatus(u, 'owari_perm')) {
       const path = 'status|owari_perm|desc';
       const tuned = getSelfTuningPathTokenValue(path, 0);
@@ -6042,7 +6667,7 @@
       preview.numNotes.push(`不完全投影 ${sephirothPenalty}`);
     }
 
-    // 与ダメ補正の簡易表示リスト
+    /// 与ダメ補正の簡易表示リスト
     if (hasStatus(u, 'kyouka_hinode')) preview.dmgNotes.push('強化-日出: 対象火傷×1%(最大50%)');
     if (hasStatus(u, 'kakabiko_fire')) preview.dmgNotes.push('炫毘古神之火: 対象火傷×2%(最大150%)');
     if (hasStatus(u, 'jingi_homusubi') && !hasStatus(u, 'touei_fuantei')) preview.dmgNotes.push('火産剣: 全火傷×10%(最大50%)');
@@ -6056,6 +6681,11 @@
     if (hasStatus(u, 'funnenen_shou')) preview.dmgNotes.push('噴燃円-障: -20%');
 
     applyTunedStatusSelectionDeltas(u, preview);
+    if (getStatus(u, 'blood_flow_overdrive') >= getTunedStatusNumber('blood_flow_overdrive', 3, 50)) {
+      const flowNum = getTunedStatusNumber('blood_flow_overdrive', 4, 5);
+      preview.num += flowNum;
+      preview.numNotes.push(`血流過速 +${flowNum}`);
+    }
 
     if (u.job.id === 'tamaki' && isActivePending(u, 'tamaki_guard_foot')) {
       preview.num = 0;
@@ -6079,7 +6709,7 @@
     }
     source.kurohaWingMarkCountThisTurn = count + 1;
     if (hasStatus(target, 'kuroha_wing_mark')) {
-      if (Math.random() < 0.5) applyKesshou(target, 2, source);
+      if (Math.random() < 0.5) applyKesshou(target, getTunedJobDescNumber('rua', 'follow', 0, 8, 2), source);
       else addHacking(target, 1, source);
       return false;
     }
@@ -6100,9 +6730,9 @@
     return executeNormalFollowUp(tamaki, target, 40, ctx, '貫き通す');
   }
 
-  // ============================================================================
-  // 10. ダメージ計算式 (calcAttackDamage) & 死亡・覚醒チェック
-  // ============================================================================
+  /// ============================================================================
+  /// 10. ダメージ計算式 (calcAttackDamage) & 死亡・覚醒チェック
+  /// ============================================================================
   function isGenCommandedTarget(unit) {
     return !!unit && ['gen_command_red', 'gen_command_blue', 'gen_command_confidence'].some(id => hasStatus(unit, id));
   }
@@ -6197,7 +6827,7 @@
     const mahiro = ctx.state.teams[mune.teamIdx].find(m => m.job.id === 'mahiro' && m.hp > 0 && !hasStatus(m, 'misa_sealed_by_saku') && !hasStatus(m, 'battle_line_withdrawn'));
     if (!mahiro || !isMahiroSixDoubleActive(mahiro, ctx.state.turn) || getStatus(mahiro, 'mahiro_bullets') <= 0) return;
 
-    // 「斬り裂く準備」も弾丸を1発消費する。0発になった場合は即座に手印解除へ移行。
+    /// 「斬り裂く準備」も弾丸を1発消費する。0発になった場合は即座に手印解除へ移行。
     const remaining = Math.max(0, getStatus(mahiro, 'mahiro_bullets') - 1);
     setStatus(mahiro, 'mahiro_bullets', remaining, mahiro);
     addSecretLog(mahiro, `${mahiro.name}は[斬り裂く準備]を発動！（残弾:${remaining}）`, `${getPublicName(mahiro)}が斬撃の準備をした！（残弾:${remaining}）`, '#38bdf8');
@@ -6218,12 +6848,13 @@
   function executeMahiroHandSeal(mahiro, target, ctx) {
     mahiro.mahiroBulletResetPending = true;
     addSecretLog(mahiro, `${mahiro.name}の弾丸が尽きた！[手印解除-打撃戦]で追撃する！`, `${getPublicName(mahiro)}の弾丸が尽き、連続攻撃を仕掛けた！`, '#94a3b8');
-    let currentTarget = target && target.hp > 0 ? target : getRandomLivingEnemy(mahiro);
-    for (let i = 0; i < 3; i++) {
+    let currentTarget = target && target.hp > 0 ? target : null;
+    const power = getTunedJobDescNumber('mahiro', 'follow', 0, 0, 10);
+    const hits = Math.max(1, Math.min(10, Math.round(getTunedJobDescNumber('mahiro', 'follow', 0, 1, 3))));
+    executeMultiHitFollowUp(mahiro, () => {
       if (!currentTarget || currentTarget.hp <= 0) currentTarget = getRandomLivingEnemy(mahiro);
-      if (!currentTarget) break;
-      executeNormalFollowUp(mahiro, currentTarget, 10, ctx, '手印解除-打撃戦');
-    }
+      return currentTarget;
+    }, power, hits, ctx, '手印解除-打撃戦');
   }
 
   function triggerMahiroBulletShot(attacker, target, ctx, options = {}) {
@@ -6238,7 +6869,7 @@
 
     mahiro.mahiroBulletTargetIds.push(target.id);
     mahiro.mahiroBulletProcessingTargetId = target.id;
-    // 命令対象なら弾丸射出の前に「そこだよね。」を挟む。
+    /// 命令対象なら弾丸射出の前に「そこだよね。」を挟む。
     if (isGenCommandedTarget(target)) executeMahiroSokodayone(mahiro, target, ctx);
     if (target.hp <= 0) {
       mahiro.mahiroBulletProcessingTargetId = null;
@@ -6292,20 +6923,18 @@
     syncMahiroExChargeForTeam(gen.teamIdx, ctx.state);
     addUnitActionLog(gen, `${gen.name}はEX[烈斬]を発動！`, `${getPublicName(gen)}が四連撃を放った！`, '#eab308');
     const hitTargets = new Set();
-    for (let i = 0; i < 4; i++) {
-      const target = getRandomLivingEnemy(gen);
-      if (!target) break;
-      const damage = executeNormalFollowUp(gen, target, 20, ctx, '烈斬');
-      if (damage > 0 && target.hp > 0) hitTargets.add(target);
-    }
+    const zanPower = getTunedJobDescNumber('muneharu', 'follow', 0, 0, 20);
+    const zanHits = Math.max(1, Math.min(10, Math.round(getTunedJobDescNumber('muneharu', 'follow', 0, 1, 4))));
+    executeMultiHitFollowUp(gen, () => getRandomLivingEnemy(gen), zanPower, zanHits, ctx, '烈斬', {
+      onHitResult: (i, target, damage) => { if (damage > 0 && target && target.hp > 0) hitTargets.add(target); }
+    });
     const mahiro = ctx.state.teams[gen.teamIdx].find(m => m.job.id === 'mahiro' && m.hp > 0 && m.mahiroExTurn === ctx.state.turn && !hasStatus(m, 'battle_line_withdrawn'));
     if (mahiro) {
-      for (let i = 0; i < 2; i++) {
-        const target = getRandomLivingEnemy(mahiro);
-        if (!target) break;
-        const damage = executeNormalFollowUp(mahiro, target, 30, ctx, '烈斬-撃');
-        if (damage > 0 && target.hp > 0) hitTargets.add(target);
-      }
+      const extraPower = getTunedJobDescNumber('mahiro', 'ex', 0, 0, 30);
+      const extraHits = Math.max(1, Math.min(10, Math.round(getTunedJobDescNumber('mahiro', 'ex', 0, 1, 2))));
+      executeMultiHitFollowUp(mahiro, () => getRandomLivingEnemy(mahiro), extraPower, extraHits, ctx, '烈斬-撃', {
+        onHitResult: (i, target, damage) => { if (damage > 0 && target && target.hp > 0) hitTargets.add(target); }
+      });
     }
     for (const target of hitTargets) {
       setStatus(target, 'gen_retsuzan_mark', 1, gen);
@@ -6321,14 +6950,14 @@
       const mahiro = state.teams[pIdx].find(m => m.job.id === 'mahiro' && m.hp > 0 && m.mahiroExTurn === state.turn && !hasStatus(m, 'battle_line_withdrawn'));
       if (mahiro && fronts[pIdx] && fronts[pIdx].id === mahiro.id) mahiro.finalMatchNum += 20;
     }
-    // 控えのEXは通常マッチ開始前に処理する。
+    /// 控えのEXは通常マッチ開始前に処理する。
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const gen = state.teams[pIdx].find(m => m.job.id === 'muneharu' && m.reserveSkillId === 'mune_retsuzan' && m.hp > 0 && !isLostItemsRetreated(m) && !hasStatus(m, 'misa_sealed_by_saku'));
       if (gen && gen.exCharge >= 100) executeGenMuneharuRetsuzan(gen, ctx, fronts);
     }
 
-    // 他の味方が指揮対象へ通常行動する場合のみ、宗治がマッチ前に「斬！」で援護する。
-    // 追撃専用の「そこだよね。」やその他の追撃から「斬！」が連鎖しないよう、ここでは前衛の宣言行動だけを対象にする。
+    /// 他の味方が指揮対象へ通常行動する場合のみ、宗治がマッチ前に「斬！」で援護する。
+    /// 追撃専用の「そこだよね。」やその他の追撃から「斬！」が連鎖しないよう、ここでは前衛の宣言行動だけを対象にする。
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const actor = fronts[pIdx];
       if (!actor || actor.hp <= 0 || actor.job.id === 'muneharu' || hasStatus(actor, 'battle_line_withdrawn')) continue;
@@ -6385,7 +7014,7 @@
     return factors;
   }
 
-  // 互換用: 変更幅を返す。実ダメージへの反映は比率関数を使う。
+  /// 互換用: 変更幅を返す。実ダメージへの反映は比率関数を使う。
   function getTunedPercentDeltaFromText(path, mode) {
     const text = String(SELF_TUNING_DESC_DEFAULTS[path] || '');
     const regex = /(与えるダメージ|攻撃で与えるダメージ|受けるダメージ|被ダメージ量)[^。\n]{0,18}?([＋+\-−]?\s*\d+(?:\.\d+)?)\s*%/g;
@@ -6412,7 +7041,7 @@
     if (!unit || !unit.job) return 1;
     let factor = 1;
     const paths = getSelfTuningRuntimePaths(unit);
-    // EXが解決中のキャラクターは pendingEx が先に解除される場合も含める。
+    /// EXが解決中のキャラクターは pendingEx が先に解除される場合も含める。
     if (unit.maoExActive && unit.job.id === 'mao') paths.push(`job|mao|ex|desc`);
     for (const path of paths) {
       for (const itemFactor of getTunedPercentFactorsFromText(path, mode)) factor *= itemFactor;
@@ -6421,7 +7050,7 @@
       if (!(value > 0) || !STATUS_DEFS[statusId]) continue;
       for (const itemFactor of getTunedPercentFactorsFromText(`status|${statusId}|desc`, mode)) factor *= itemFactor;
     }
-    // 状態効果に変換されず、固有計算式で処理されるパッシブも接続。
+    /// 状態効果に変換されず、固有計算式で処理されるパッシブも接続。
     let passivePaths = [];
     if (unit.job.id === 'tamaki' && mode === 'incoming') passivePaths.push(`job|tamaki|passive|1|desc`);
     if (unit.job.id === 'haru' && mode === 'outgoing' && opponent && hasStatus(opponent, 'resshou')) passivePaths.push(`job|haru|passive|1|desc`);
@@ -6435,8 +7064,13 @@
   function calcAttackDamage(attacker, defender, rawPower, defenderPower, ctx, options = {}) {
     const { isMatchWin = false, ignoreEvade = false, isFollowUp = false } = options;
     let dmg = Math.max(0, rawPower - Math.floor(defenderPower * 0.5));
+    if (attacker.job && attacker.job.id === 'rua' &&
+        attacker.ruaCoagulationDamageBonusTurn === ctx.state.turn &&
+        (attacker.ruaCoagulationDamageBonusPct || 0) > 0) {
+      dmg = Math.floor(dmg * (1 + attacker.ruaCoagulationDamageBonusPct / 100));
+    }
 
-    // 2. 攻撃側乗算補正（順次切り捨て）
+    /// 2. 攻撃側乗算補正（順次切り捨て）
     const allyTeam = ctx.state.teams[attacker.teamIdx];
     const defBurn = getStatus(defender, 'burn');
     if (hasStatus(attacker, 'kyouka_hinode') && defBurn > 0) {
@@ -6452,6 +7086,12 @@
       if (totalBurn > 0) {
         dmg = Math.floor(dmg * (1 + Math.min(0.5, totalBurn * 0.10)));
       }
+    }
+    if (hasStatus(attacker, 'rua_kyouka_katana')) {
+      const stacks = getStatus(defender, 'kesshou');
+      const perThree = Math.floor(stacks / Math.max(1, getTunedStatusNumber('rua_kyouka_katana', 0, 3)));
+      const pct = Math.min(getTunedStatusNumber('rua_kyouka_katana', 2, 10), perThree * getTunedStatusNumber('rua_kyouka_katana', 1, 2));
+      if (pct > 0) dmg = Math.floor(dmg * (1 + pct / 100));
     }
     if (hasStatus(attacker, 'kyouka_plain')) {
       dmg = Math.floor(dmg * 1.1);
@@ -6499,12 +7139,12 @@
       dmg = Math.floor(dmg * 1.2);
     }
 
-    // ジョブ固有修正
+    /// ジョブ固有修正
     if (attacker.job.id === 'kitamae' && hasStatus(attacker, 'jingi_poseidon') && !hasStatus(attacker, 'touei_fuantei')) {
       if (isKitamaeUsingSanchougyo(attacker)) {
-        dmg = Math.floor(dmg * 2.1); // +110%
+        dmg = Math.floor(dmg * 2.1); /// +110%
       } else {
-        dmg = Math.floor(dmg * 1.4); // +40%
+        dmg = Math.floor(dmg * 1.4); /// +40%
       }
     }
     if (attacker.job.id === 'sho' && isMatchWin && attacker.pendingActiveId === 'funshutsukyaku') {
@@ -6595,7 +7235,7 @@
 
     if (Number.isFinite(options.damageRate) && options.damageRate !== 1) dmg = Math.floor(dmg * options.damageRate);
 
-    // 3. 攻撃側固定加算・減算
+    /// 3. 攻撃側固定加算・減算
     if (attacker.job.id === 'atsuya' && !hasStatus(attacker, 'misa_sealed_by_saku')) {
       dmg += 10;
     }
@@ -6606,7 +7246,7 @@
       }
     }
 
-    // 4. 噴燃円・防御側乗算軽減
+    /// 4. 噴燃円・防御側乗算軽減
     if (hasStatus(attacker, 'funnenen_en')) {
       dmg = Math.floor(dmg * 1.2);
     }
@@ -6636,6 +7276,7 @@
     if (hasStatus(defender, 'bagua_xun') && isFollowUp) dmg = Math.floor(dmg * (1 - 0.2 * getStatus(defender, 'bagua_xun')));
     if (hasStatus(defender, 'jingi_netzach')) dmg = Math.floor(dmg * 1.1);
     if (hasStatus(defender, 'technology_exchange')) dmg = Math.floor(dmg * 0.95);
+    if (hasStatus(defender, 'mio_blood_vortex')) dmg = Math.floor(dmg * 0.80);
     if (hasStatus(defender, 'four_magic_mini_pouch')) dmg = Math.floor(dmg * 1.10);
     if (hasStatus(defender, 'gear_armor')) {
       dmg = Math.floor(dmg * 0.9);
@@ -6648,7 +7289,7 @@
       dmg = Math.floor(dmg * 0.5);
     }
     if (defender.job.id === 'tamaki') {
-      dmg = Math.floor(dmg * 0.8); // 生き延び方
+      dmg = Math.floor(dmg * 0.8); /// 生き延び方
       if (hasStatus(defender, 'tamaki_guard_method')) dmg = Math.floor(dmg * 0.85);
       if (hasStatus(defender, 'tamaki_hardening')) dmg = Math.floor(dmg * 0.9);
       if (hasStatus(defender, 'tamaki_handhold')) dmg = Math.floor(dmg * 0.95);
@@ -6677,7 +7318,7 @@
     const incomingTuneFactor = getUnitTunedPercentFactor(defender, 'incoming', attacker);
     if (Math.abs(incomingTuneFactor - 1) > 1e-9) dmg = Math.floor(dmg * incomingTuneFactor);
 
-    // 5. 防御側固有軽減・回避＆追加破裂ダメージ
+    /// 5. 防御側固有軽減・回避＆追加破裂ダメージ
     if (hasStatus(defender, 'nukiashi')) {
       const divider = getTunedStatusNumber('nukiashi', 0, 3);
       dmg = Math.floor(dmg / Math.max(1, divider));
@@ -6698,6 +7339,7 @@
       dmg += kesshouVal;
       const nextK = Math.max(0, kesshouVal - Math.ceil(kesshouVal * 0.5));
       if (!options.previewOnly) {
+        syncKesshouSourceLedgerAfterDecay(defender, kesshouVal, nextK);
         setStatus(defender, 'kesshou', nextK);
         addPublicLog(`${defender.name}の「血傷」が破裂し+${kesshouVal}ダメージ！（残り血傷:${nextK}）`, '#f43f5e');
         if (hasStatus(defender, 'tamaki_kurotsuki_blood')) {
@@ -6708,13 +7350,13 @@
       }
     }
 
-    // 換装は通常軽減・血傷破裂後の最終ダメージを吸収する。
+    /// 換装は通常軽減・血傷破裂後の最終ダメージを吸収する。
     if (defender.job.id === 'tamaki') {
       dmg = applyAbsoluteDefenseResources(defender, dmg, options);
       if (!options.ignoreEvade && dmg <= 15) return { dmg: 0, evaded: true, reason: '生き延び方により回避' };
     }
 
-    // 不完全な投影：複数対象攻撃は全補正後の最終ダメージを×0.5にする。
+    /// 不完全な投影：複数対象攻撃は全補正後の最終ダメージを×0.5にする。
     if (attacker.job.id === 'kuroha' && attacker.kurohaMultiTargetAction) dmg = Math.floor(dmg * 0.5);
 
     return { dmg: Math.max(0, dmg), evaded: false, reason: '' };
@@ -6753,13 +7395,14 @@
   function dealDirectDamage(attacker, target, amount, label = '固定ダメージ') {
     amount = getSelfTunedHookArgument(attacker, amount, 'ダメージ');
     if (target.hp <= 0 || amount <= 0 || isLostItemsRetreated(target)) return 0;
-    // 通常の攻撃計算を通らない固定ダメージにも、環の防御・換装と黒羽の翼防御を適用する。
+    /// 通常の攻撃計算を通らない固定ダメージにも、環の防御・換装と黒羽の翼防御を適用する。
     if (hasTeamMagic(target, 'black_ink')) amount = Math.floor(amount * (1 - getTunedMagicNumber('black_ink', 0, 5) / 100));
     if (hasStatus(target, 'magic_black_ink_guard')) amount = Math.floor(amount * (1 - getTunedStatusNumber('magic_black_ink_guard', 0, 10) / 100));
     if (hasTeamMagic(target, 'self_harness') && ['rio', 'kuroha'].includes(target.job.id)) amount = Math.floor(amount * (1 - getTunedMagicNumber('self_harness', 1, 5) / 100));
     if (hasTeamMagic(target, 'whale_skin')) amount = Math.max(0, amount - getTunedMagicNumber('whale_skin', 0, 2));
+    if (hasStatus(target, 'mio_blood_vortex')) amount = Math.floor(amount * (1 - getTunedStatusNumber('mio_blood_vortex', 1, 20) / 100));
     if (target.job.id === 'tamaki') {
-      amount = Math.floor(amount * 0.8); // 生き延び方
+      amount = Math.floor(amount * 0.8); /// 生き延び方
       if (hasStatus(target, 'tamaki_guard_method')) amount = Math.floor(amount * 0.85);
       if (hasStatus(target, 'tamaki_hardening')) amount = Math.floor(amount * 0.9);
       if (hasStatus(target, 'tamaki_handhold')) amount = Math.floor(amount * 0.95);
@@ -6806,7 +7449,7 @@
   function handleKitamaeSanchougyoHit(kitamae, target, ctx) {
     if (!kitamae || kitamae.job.id !== 'kitamae') return;
 
-    // 1. 「こんなのはもうやめだ。」効果による味方幹部指定時の即死殺害
+    /// 1. 「こんなのはもうやめだ。」効果による味方幹部指定時の即死殺害
     if (
       hasStatus(kitamae, 'konnanoha_mou_yameda') &&
       target.teamIdx === kitamae.teamIdx &&
@@ -6823,14 +7466,14 @@
         '#ef4444'
       );
       enqueueHpVisualEvent(target, -lost, '即死 KILL!', '#ef4444', true);
-      // 味方幹部殺害時は蘇生効果をバイパスして完全K.O.処理を実行
+      /// 味方幹部殺害時は蘇生効果をバイパスして完全K.O.処理を実行
       removeStatus(target, 'buff_kyouka_zoubutsu');
       removeStatus(target, 'kaiten_douryoku_nise');
       checkUnitSurvivalAndTriggers(target, kitamae, ctx);
       return;
     }
 
-    // 2. EXスキル「終わりにしよう。」初回使用以降：散衝魚的中時の炸裂30ダメージ（波撃持ちなら+10）
+    /// 2. EXスキル「終わりにしよう。」初回使用以降：散衝魚的中時の炸裂30ダメージ（波撃持ちなら+10）
     if (kitamae.owariFirstUsed && target.hp > 0) {
       const hasHageki = hasStatus(target, 'hageki');
       const explosionDmg = 30 + (hasHageki ? 10 : 0);
@@ -6846,7 +7489,7 @@
 
   function applyAttackAndEffects(attacker, target, rawPower, defenderPower, ctx, options = {}) {
     if (!attacker || !target || target.hp <= 0 || hasStatus(attacker, 'battle_line_withdrawn') || hasStatus(target, 'battle_line_withdrawn')) return 0;
-    // 三千太精：一方的な追撃を受ける場合は、その攻撃を止めて数値60で再マッチする。
+    /// 三千太精：一方的な追撃を受ける場合は、その攻撃を止めて数値60で再マッチする。
     if (!options.skipKurohaExCounter && options.isFollowUp && target.job.id === 'kuroha' && target.kurohaExActive) {
       addSecretLog(target, `${target.name}の[三千太精]が追撃を打ち消す！数値60で再マッチ！`, `${getPublicName(target)}が追撃を弾き、反撃の構えを取った！`, '#64748b');
       executeRematchFollowUp(target, attacker, 60, ctx, { fromKurohaEx: true });
@@ -6858,7 +7501,7 @@
     if (attacker.job.id === 'tamaki' && options.label === '貫き通す') {
       attacker.tamakiPierceTargetBloodBeforeHit = getStatus(target, 'kesshou');
     }
-    // 「手を離さない道」：HP200以下の味方を致命傷からかばい、攻撃者と数値50で再マッチする。
+    /// 「手を離さない道」：HP200以下の味方を致命傷からかばい、攻撃者と数値50で再マッチする。
     if (!options.skipTamakiProtection && !options.suppressExternalTriggers && target.hp <= 200) {
       const guardian = ctx.state.teams[target.teamIdx].find(m => m.id !== target.id && m.job.id === 'tamaki' && m.hp >= 200 && hasStatus(m, 'tamaki_handhold') && !hasStatus(m, 'misa_sealed_by_saku') && !hasStatus(m, 'battle_line_withdrawn'));
       if (guardian) {
@@ -6896,15 +7539,21 @@
       attacker.kurohaDamageByTarget[target.id] = attacker.kurohaDamageByTarget[target.id] || 0;
       if (hasStatus(attacker, 'kuroha_condensed_sword')) attacker.kurohaSwordUsedThisTurn = true;
     }
+    if (!options.suppressExternalTriggers && attacker.job.hooks.onBeforeAttack) attacker.job.hooks.onBeforeAttack(attacker, target, ctx, options);
     const res = calcAttackDamage(attacker, target, rawPower, defenderPower, ctx, options);
     if (res.evaded) {
       if (attacker.job.id === 'tamaki') attacker.tamakiPierceTargetBloodBeforeHit = 0;
       if (doubleBurialSide) removeStatus(attacker, doubleBurialSide === 'right' ? 'gen_double_burial_right' : 'gen_double_burial_left');
       addPublicLog(`${attacker.name}の攻撃は${res.reason}された！`, '#94a3b8');
       enqueueTimelineEvent({ type: 'popup', teamIdx: target.teamIdx, text: 'EVADE!', color: '#38bdf8' });
+      if (!options.suppressExternalTriggers) {
+        if (target.job.hooks.onAttacked) target.job.hooks.onAttacked(target, attacker, ctx, options);
+        notifyBloodTiesAttacked(target, attacker, ctx);
+      }
       return 0;
     }
 
+    const targetKesshouBeforeHit = getStatus(target, 'kesshou');
     const beforeHp = target.hp;
     target.hp = Math.max(0, target.hp - res.dmg);
     const actualDmg = beforeHp - target.hp;
@@ -6933,16 +7582,16 @@
     }
 
     if (!options.suppressExternalTriggers) {
-      // 原 熱屋EXチャージ（味方総ダメージ×0.4%、1ターン最大40%）
+      /// 原 熱屋EXチャージ（味方総ダメージ×0.4%、1ターン最大40%）
       addAtsuyaDamageCharge(attacker.teamIdx, actualDmg, ctx.state);
 
-      // 贈り日差す拳の味方攻撃連動
+      /// 贈り日差す拳の味方攻撃連動
       const atkTeam = ctx.state.teams[attacker.teamIdx];
       const hasOkuriAlly = atkTeam.some(m => m.id !== attacker.id && m.hp > 0 && hasStatus(m, 'jingi_okurihisasukobushi') && !hasStatus(m, 'touei_fuantei'));
       if (hasOkuriAlly) applyBurn(target, 2, attacker);
     }
 
-    // 光対貨拳の反撃呪い（代償強制）
+    /// 光対貨拳の反撃呪い（代償強制）
     if (!options.suppressExternalTriggers && actualDmg > 0) {
       const defTeam = STATE.teams[target.teamIdx];
       const sakuWithKoutai = defTeam.find(m => m.hp > 0 && hasStatus(m, 'jingi_koutaikaken') && !hasStatus(m, 'touei_fuantei'));
@@ -6961,13 +7610,13 @@
 
     if (!options.suppressExternalTriggers) {
       applyMagicAfterDamage(target, attacker, actualDmg, options.label || '');
-      // 歯車装甲の被ダメージ時回転動力+5
+      /// 歯車装甲の被ダメージ時回転動力+5
       if (actualDmg > 0 && hasStatus(target, 'gear_armor')) addRotationPower(target, 5);
 
-      // HP変動フック
+      /// HP変動フック
       if (actualDmg > 0 && target.job.hooks.onHpChanged) target.job.hooks.onHpChanged(target, -actualDmg, 'damage');
 
-      // 命中時フック
+      /// 命中時フック
       if (attacker.job.hooks.onHit) attacker.job.hooks.onHit(attacker, target, actualDmg, !!options.isFollowUp, options.label);
       if (!options.isFollowUp && hasStatus(attacker, 'four_tech_heel_buff') && !attacker.fourTechHeelFollowed && target.hp > 0) {
         attacker.fourTechHeelFollowed = true;
@@ -6975,7 +7624,7 @@
         executeNormalFollowUp(attacker, target, getTunedJobDescNumber('four_heavenly', 'follow', 0, 0, 30), ctx, '腱を狙う');
         attacker.fourTechHeelInFollowUp = false;
       }
-      // キャラクター固有の命中時効果（火傷付与など）を反映してから魔法・弱点効果を判定する。
+      /// キャラクター固有の命中時効果（火傷付与など）を反映してから魔法・弱点効果を判定する。
       if (actualDmg >= 0 && target.hp > 0) {
         applyMagicOnHit(attacker, target);
         tryWeakpointDamage(attacker, target, ctx, actualDmg);
@@ -7002,9 +7651,21 @@
       removeStatus(attacker, doubleBurialSide === 'right' ? 'gen_double_burial_right' : 'gen_double_burial_left');
     }
 
-    // 生存・復活・覚醒チェック
+    /// 生存・復活・覚醒チェック
     checkUnitSurvivalAndTriggers(target, attacker, ctx);
+    if (typeof options.onHitResolved === 'function' && !res.evaded) options.onHitResolved(attacker, target, ctx, actualDmg);
     if (typeof options.onSuccessfulHit === 'function' && !res.evaded && target.hp > 0) options.onSuccessfulHit(attacker, target, ctx);
+    if (!res.evaded && hasStatus(attacker, 'rua_kyouka_katana') && targetKesshouBeforeHit <= getTunedStatusNumber('rua_kyouka_katana', 3, 10) && target.hp > 0) {
+      applyKesshou(target, getTunedStatusNumber('rua_kyouka_katana', 4, 3), attacker);
+    }
+    if (!res.evaded && attacker.job && attacker.job.id === 'rua' && hasStatus(attacker, 'rua_magic_coagulation')) {
+      const hitSet = attacker.ruaCoagulationHitTargets || (attacker.ruaCoagulationHitTargets = []);
+      if (!hitSet.includes(target.id)) hitSet.push(target.id);
+    }
+    if (!options.suppressExternalTriggers) {
+      if (target.job.hooks.onAttacked) target.job.hooks.onAttacked(target, attacker, ctx, options);
+      notifyBloodTiesAttacked(target, attacker, ctx);
+    }
     if (!options.suppressExternalTriggers) triggerMahiroBulletShot(attacker, target, ctx, options);
 
     return actualDmg;
@@ -7013,7 +7674,7 @@
   function checkUnitSurvivalAndTriggers(unit, killer, ctx) {
     if (unit.hp > 0) return;
 
-    // 1. 強化-造物による致命傷回避
+    /// 1. 強化-造物による致命傷回避
     if (hasStatus(unit, 'buff_kyouka_zoubutsu')) {
       const fakeRot = getStatus(unit, 'kaiten_douryoku_nise');
       removeStatus(unit, 'kaiten_douryoku_nise');
@@ -7027,7 +7688,7 @@
       return;
     }
 
-    // 2. 早良 朔による佐藤 深沙の庇護生存
+    /// 2. 早良 朔による佐藤 深沙の庇護生存
     if (unit.job.id === 'misa') {
       const team = ctx.state.teams[unit.teamIdx];
       const saku = team.find(m => m.hp > 0 && m.job.id === 'saku' && hasStatus(m, 'honryuu_souken_shinri') && !m.jingiAwakenedUsed && !m.jingiAwakenedReady);
@@ -7043,7 +7704,7 @@
       }
     }
 
-    // 3. リー・ハオの初回HP0覚醒（翼型神器:永遠ノ炎々^フェニックス^）
+    /// 3. リー・ハオの初回HP0覚醒（翼型神器:永遠ノ炎々^フェニックス^）
     if (unit.job.id === 'lihao' && !unit.awakened) {
       unit.awakened = true;
       unit.hp = unit.maxHp;
@@ -7055,8 +7716,8 @@
       return;
     }
 
-    // 落とし物の構成員は、創始者・真人が健在なら死亡扱いにせず退却させる。
-    // ここに到達した時点で、上記の蘇生・致命傷回避処理は全て不成立。
+    /// 落とし物の構成員は、創始者・真人が健在なら死亡扱いにせず退却させる。
+    /// ここに到達した時点で、上記の蘇生・致命傷回避処理は全て不成立。
     const wasLoveLetterCarrier = hasStatus(unit, 'love_letter');
     const founder = isLostItemsMember(unit)
       ? ctx.state.teams[unit.teamIdx].find(m =>
@@ -7082,19 +7743,36 @@
       return;
     }
 
-    // 実際に死亡した場合に限りLove letterを解除する。退却では保持する。
+    /// 実際に死亡した場合に限りLove letterを解除する。退却では保持する。
     removeStatus(unit, 'love_letter');
     unit.loveLetterAppliedTurn = null;
     unit.loveLetterSourceId = null;
 
-    // 完全K.O.処理
+    /// 完全K.O.処理
     unit.hp = 0;
+    if (!unit.ruaDeathChargeProcessed) {
+      unit.ruaDeathChargeProcessed = true;
+      const bloodTieDeath = unit.job.faction === 'blood_ties' && !unit.bloodTieDeathProcessed;
+      if (bloodTieDeath) unit.bloodTieDeathProcessed = true;
+      for (const ally of ctx.state.teams[unit.teamIdx]) {
+        if (ally.id === unit.id || ally.hp <= 0) continue;
+        if (ally.job.id === 'rua') {
+          addExCharge(ally, getTunedJobFieldNumber('rua', 'chargeCond', 1, 100));
+          if (bloodTieDeath) {
+            ally.ruaAllyDeathTriggered = true;
+            checkRuaGrowthUnlock(ally);
+          }
+        } else if (ally.job.id === 'mio') {
+          addExCharge(ally, getTunedJobFieldNumber('mio', 'chargeCond', 2, 100));
+        }
+      }
+    }
     if (unit.job.id === 'muneharu') syncMahiroLinkedRetreatForTeam(unit.teamIdx, ctx.state);
     addPublicLog(`💀 ${unit.name}は力尽きた！`, '#ef4444');
     enqueueCutinEvent('K.O.!!', `${getPublicName(unit)} は力尽きた！`, '#ef4444');
     checkDialogue('ally_ko', unit, ctx.state);
 
-    // 網谷北前「こんなのはもうやめだ。」：新民党本部 幹部殺害によるポセイドーン覚醒チェック
+    /// 網谷北前「こんなのはもうやめだ。」：新民党本部 幹部殺害によるポセイドーン覚醒チェック
     if (killer && killer.job.id === 'kitamae' && hasStatus(killer, 'konnanoha_mou_yameda') && isShinmintoKanbu(unit)) {
       const killerTeam = ctx.state.teams[killer.teamIdx];
       const hasKanbuInTeam = killerTeam.some(m => isShinmintoKanbu(m));
@@ -7147,9 +7825,9 @@
     }
   }
 
-  // ============================================================================
-  // 11. 追撃＆再マッチ追撃システム
-  // ============================================================================
+  /// ============================================================================
+  /// 11. 追撃＆再マッチ追撃システム
+  /// ============================================================================
   function computeStaticNumericAdjustments(u, opp) {
     let delta = 0;
     if (hasStatus(u, 'jingi_homusubi') && !hasStatus(u, 'touei_fuantei')) delta += getTunedStatusNumber('jingi_homusubi', 1, 5);
@@ -7183,11 +7861,15 @@
     if (daishou > 0) delta += daishou * getTunedStatusNumber('daishou_kyousei', 1, -5);
     if (hasStatus(u, 'hageki')) delta += getTunedStatusNumber('hageki', 0, -10);
     if (hasStatus(u, 'jingi_kakabiko') && !hasStatus(u, 'touei_fuantei') && getStatus(opp, 'burn') >= 20) delta += getTunedStatusNumber('jingi_kakabiko', 2, 10);
+    // 血流過速50以上の選択数値+5は、複数攻撃では各ヒットに適用する。
+    if (getStatus(u, 'blood_flow_overdrive') >= getTunedStatusNumber('blood_flow_overdrive', 3, 50)) {
+      delta += getTunedStatusNumber('blood_flow_overdrive', 4, 5);
+    }
     const runtimeTune = { num: delta, numNotes: [], consume: 0, consumeNotes: [] };
     applyTunedStatusSelectionDeltas(u, runtimeTune);
     delta = runtimeTune.num;
 
-    // 速度差補正
+    /// 速度差補正
     const spdDiff = getEffectiveSpeed(u) - getEffectiveSpeed(opp);
     if (spdDiff > 0) {
       if (u.job.id === 'saku') delta += Math.min(10, spdDiff * 5);
@@ -7195,13 +7877,57 @@
       if (hasStatus(u, 'jingi_phoenix') && !hasStatus(u, 'touei_fuantei')) delta += Math.min(10, Math.floor(spdDiff / 5) * 5);
     }
 
-    // 民へ贈る（味方火傷対象ボーナス）
+    /// 民へ贈る（味方火傷対象ボーナス）
     const team = STATE.teams[u.teamIdx];
     const tamiAlly = team.find(m => m.id !== u.id && m.hp > 0 && hasStatus(m, 'tami_ni_okuru'));
     if (tamiAlly && hasStatus(opp, 'burn')) {
       delta += Math.floor(getStatus(tamiAlly, 'tami_ni_okuru') * 0.01 * 50);
     }
     return delta;
+  }
+
+  /// 複数攻撃はヒットごとに命中・状態付与・感性判定を処理する。マッチを行う場合はexecuteMultiHitRematchFollowUpで合計数値を比較する。
+  function executeMultiHitFollowUp(attacker, targetOrFactory, basePower, hitCount, ctx, label = '連続追撃', options = {}) {
+    if (!attacker || attacker.hp <= 0 || !ctx || !ctx.state) return 0;
+    const count = Math.max(1, Math.min(20, Math.floor(Number(hitCount) || 1)));
+    let totalDamage = 0;
+    let previousTarget = null;
+    for (let i = 0; i < count; i++) {
+      let target = typeof targetOrFactory === 'function' ? targetOrFactory(i, previousTarget) : targetOrFactory;
+      if ((!target || target.hp <= 0) && options.retargetWhenDefeated) target = getRandomLivingEnemy(attacker);
+      if (!target || target.hp <= 0) break;
+      if (typeof options.beforeHit === 'function') options.beforeHit(attacker, target, i, ctx);
+      const perHitAttackBonus = Array.isArray(options.perHitAttackBonuses)
+        ? (Number(options.perHitAttackBonuses[i]) || 0)
+        : (Number(options.perHitAttackBonus) || 0);
+      const perHitRate = Array.isArray(options.perHitDamageRates)
+        ? (Number.isFinite(Number(options.perHitDamageRates[i])) ? Number(options.perHitDamageRates[i]) : 1)
+        : (Number.isFinite(Number(options.perHitDamageRate)) ? Number(options.perHitDamageRate) : 1);
+      const baseRate = Number.isFinite(options.damageRate) ? options.damageRate : 1;
+      const originalOnHitResolved = options.onHitResolved;
+      const damage = executeNormalFollowUp(attacker, target, basePower + perHitAttackBonus, ctx, label, options.instructor || null, {
+        ...(options.extraAttackOptions || {}),
+        damageRate: baseRate * perHitRate,
+        onHitResolved: (source, victim, innerCtx, actualDamage) => {
+          if (typeof originalOnHitResolved === 'function') originalOnHitResolved(source, victim, i, innerCtx, actualDamage);
+        }
+      });
+      const dealt = Number(damage) || 0;
+      totalDamage += dealt;
+      previousTarget = target;
+      if (typeof options.onHitResult === 'function') options.onHitResult(i, target, dealt, ctx);
+    }
+    return totalDamage;
+  }
+
+  function executeMultiHitRematchFollowUp(attacker, defender, perHitPower, hitCount, ctx, callbacks = {}) {
+    return executeRematchFollowUp(attacker, defender, perHitPower, ctx, {
+      ...callbacks,
+      multiHitCount: hitCount,
+      perHitMatchBonuses: callbacks.perHitMatchBonuses || callbacks.perHitMatchBonus || 0,
+      matchBonus: callbacks.matchBonus || 0,
+      perHitAttackBonuses: callbacks.perHitAttackBonuses || callbacks.perHitAttackBonus || 0
+    });
   }
 
   function executeNormalFollowUp(attacker, target, basePower, ctx, label = '追撃', instructor = null, extraOptions = {}) {
@@ -7260,7 +7986,7 @@
     if (attacker.job.id === 'mahiro' && !callbacks.skipMahiroCommandBeforeAttack && isGenCommandedTarget(defender)) executeMahiroSokodayone(attacker, defender, ctx);
     if (defender.hp <= 0) return;
 
-    // 自分以外の味方が再マッチ追撃で攻撃される時、ディオニソス-盾保有者が威力60で代わりにマッチする
+    /// 自分以外の味方が再マッチ追撃で攻撃される時、ディオニソス-盾保有者が威力60で代わりにマッチする
     if (!callbacks.fromDionysusShield) {
       const defTeam = ctx.state.teams[defender.teamIdx];
       const shieldGuardian = defTeam.find(m => m.id !== defender.id && m.hp > 0 && hasStatus(m, 'dionysus_shield') && !hasStatus(m, 'touei_fuantei') && !hasStatus(m, 'misa_sealed_by_saku'));
@@ -7276,8 +8002,22 @@
       }
     }
 
-    let atkNum = basePower + computeStaticNumericAdjustments(attacker, defender);
-    if (hasStatus(defender, 'magic_hanentei')) atkNum -= 10;
+    const hitCount = Math.max(1, Math.min(20, Math.floor(Number(callbacks.multiHitCount) || 1)));
+    const staticAdjustment = computeStaticNumericAdjustments(attacker, defender);
+    const hanenteiPenalty = hasStatus(defender, 'magic_hanentei') ? 10 : 0;
+    const perHitMatchBonusAt = i => Array.isArray(callbacks.perHitMatchBonuses)
+      ? (Number(callbacks.perHitMatchBonuses[i]) || 0)
+      : (Number(callbacks.perHitMatchBonus) || 0);
+    const perHitAttackBonusAt = i => Array.isArray(callbacks.perHitAttackBonuses)
+      ? (Number(callbacks.perHitAttackBonuses[i]) || 0)
+      : (Number(callbacks.perHitAttackBonus) || 0);
+    const perHitDamageRateAt = i => Array.isArray(callbacks.perHitDamageRates)
+      ? (Number.isFinite(Number(callbacks.perHitDamageRates[i])) ? Number(callbacks.perHitDamageRates[i]) : 1)
+      : (Number.isFinite(Number(callbacks.perHitDamageRate)) ? Number(callbacks.perHitDamageRate) : 1);
+    /// 「数値+2」は各ヒットに加算し、マッチ合計に反映。「マッチ数値+5」は合計に一度だけ加算。
+    /// 「攻撃時数値+7」はマッチ値には含めず、命中時の当該ヒット威力だけに加算。
+    const matchHitValues = Array.from({ length: hitCount }, (_, i) => Math.max(1, basePower + staticAdjustment - hanenteiPenalty + perHitMatchBonusAt(i)));
+    let atkNum = matchHitValues.reduce((sum, value) => sum + value, 0) + (Number(callbacks.matchBonus) || 0);
 
     let defBase = 0;
     if (defender.wonMainMatch && defender.turnRematchRemain !== undefined) {
@@ -7286,17 +8026,15 @@
     let defNum = defBase > 0 ? Math.max(0, defBase + computeStaticNumericAdjustments(defender, attacker)) : 0;
     if (defBase > 0 && hasStatus(attacker, 'magic_hanentei')) defNum = Math.max(0, defNum - 10);
 
-    // 三千太精：静的補正後の相手数値が0となる再マッチ追撃を、数値60で受け止める。
+    /// 三千太精：静的補正後の相手数値が0となる再マッチ追撃を、数値60で受け止める。
     if (!callbacks.fromKurohaEx && defender.job.id === 'kuroha' && defender.kurohaExActive && defNum <= 0) {
       addSecretLog(defender, `${defender.name}の[三千太精]が数値0への再マッチ追撃を打ち消す！数値60で再マッチ！`, `${getPublicName(defender)}が追撃を弾き、数値60で応戦した！`, '#64748b');
       executeRematchFollowUp(defender, attacker, 60, ctx, { ...callbacks, fromKurohaEx: true });
       return;
     }
 
-    // リー・ハオの再マッチ追撃EXチャージ(+15%)
-    if (attacker.job.id === 'lihao') {
-      addExCharge(attacker, 15);
-    }
+    /// リー・ハオの再マッチ追撃EXチャージ(+15%)
+    if (attacker.job.id === 'lihao') addExCharge(attacker, 15);
 
     atkNum = Math.max(1, atkNum);
     addPublicLog(`⚔️ 再マッチ発生！${attacker.name}(${atkNum}) vs ${defender.name}(${defNum})`, '#c084fc');
@@ -7305,22 +8043,37 @@
       triggerHodMatchWin(attacker, ctx);
       if (attacker.job.id === 'real' && attacker.job.hooks.onMatchWin) attacker.job.hooks.onMatchWin(attacker, defender, ctx);
       if (attacker.job.id === 'rio' && attacker.job.hooks.onMatchWin) attacker.job.hooks.onMatchWin(attacker, defender, ctx);
-      if (defender.wonMainMatch && defender.turnRematchRemain !== undefined) {
-        defender.turnRematchRemain = Math.max(0, defender.turnRematchRemain - atkNum);
-      }
+      if (defender.wonMainMatch && defender.turnRematchRemain !== undefined) defender.turnRematchRemain = Math.max(0, defender.turnRematchRemain - atkNum);
       if (callbacks.noAttackOnWin) {
         addPublicLog(`🛡️ ${attacker.name}が追撃を完全に受け止めた！`, '#22d3ee');
       } else {
         if (callbacks.beforeWinAttack) callbacks.beforeWinAttack(defender, atkNum, defNum);
-        const dealtDamage = applyAttackAndEffects(attacker, defender, atkNum, defNum, ctx, {
-          skipMahiroCommandBeforeAttack: true,
-          skipMahiroProtection: !!callbacks.skipMahiroProtection,
-          skipKurohaExCounter: true,
-          isMatchWin: true,
-          isFollowUp: true,
-          label: '再マッチ勝利'
-        });
-        if (callbacks.afterWinAttack) callbacks.afterWinAttack(defender, dealtDamage);
+        let totalDamage = 0;
+        const totalDefenseReduction = Math.floor(defNum * 0.5);
+        const reductionBase = Math.floor(totalDefenseReduction / hitCount);
+        const reductionRemainder = totalDefenseReduction % hitCount;
+        for (let i = 0; i < hitCount && defender.hp > 0; i++) {
+          if (typeof callbacks.beforeHit === 'function') callbacks.beforeHit(attacker, defender, i, ctx);
+          const hitPower = matchHitValues[i] + perHitAttackBonusAt(i);
+          /// 防御数値をヒットに分配し、複数回適用でも合計の防御減算が元のマッチ値と一致するようにする。
+          const defenseReduction = reductionBase + (i < reductionRemainder ? 1 : 0);
+          const hitDefensePower = hitCount === 1 ? defNum : defenseReduction * 2;
+          const onHitResolved = typeof callbacks.onHitResolvedByHit === 'function'
+            ? (source, victim, innerCtx, actualDamage) => callbacks.onHitResolvedByHit(source, victim, i, innerCtx, actualDamage)
+            : undefined;
+          const damage = applyAttackAndEffects(attacker, defender, hitPower, hitDefensePower, ctx, {
+            skipMahiroCommandBeforeAttack: true,
+            skipMahiroProtection: !!callbacks.skipMahiroProtection,
+            skipKurohaExCounter: true,
+            isMatchWin: true,
+            isFollowUp: true,
+            damageRate: (Number.isFinite(callbacks.damageRate) ? callbacks.damageRate : 1) * perHitDamageRateAt(i),
+            onHitResolved,
+            label: hitCount > 1 ? `再マッチ勝利(${i + 1}/${hitCount})` : '再マッチ勝利'
+          });
+          totalDamage += Number(damage) || 0;
+        }
+        if (callbacks.afterWinAttack) callbacks.afterWinAttack(defender, totalDamage);
         if (callbacks.onWinHit && defender.hp > 0) callbacks.onWinHit(defender);
       }
     } else {
@@ -7341,9 +8094,7 @@
       }
     }
 
-    if (attacker.job.isOccupationTeam) {
-      notifyOccupationTeamEvent(attacker, ctx);
-    }
+    if (attacker.job.isOccupationTeam) notifyOccupationTeamEvent(attacker, ctx);
     triggerHomusubiFollowUp(attacker, defender, ctx);
   }
 
@@ -7352,7 +8103,7 @@
     if (!target || target.hp <= 0) target = getRandomLivingEnemy(attacker);
     if (!target) return;
 
-    // 回：威力40の追撃
+    /// 回：威力40の追撃
     attacker.netsachChainStep = 'kai';
     const targetSpeed = getEffectiveSpeed(target);
     const damage = applyAttackAndEffects(attacker, target, 40, 0, ctx, { isFollowUp: true, label: '零式剣術・回' });
@@ -7362,7 +8113,7 @@
       if (extra) dealDirectDamage(attacker, extra, damage, '零式剣術・回(速度優位の追加打撃)');
     }
 
-    // 突：威力20の再マッチ追撃。対象が倒れていれば別の敵を選ぶ。
+    /// 突：威力20の再マッチ追撃。対象が倒れていれば別の敵を選ぶ。
     if (target.hp <= 0) target = getRandomLivingEnemy(attacker);
     if (!target) return;
     const beforeTsu = attacker.netsachFollowupHitCount || 0;
@@ -7372,7 +8123,7 @@
     const tsuHit = (attacker.netsachFollowupHitCount || 0) > beforeTsu;
     if (!tsuHit) return;
 
-    // 断界-撃：再マッチ追撃に成功した後、残る敵全員にも数値60で攻撃する。
+    /// 断界-撃：再マッチ追撃に成功した後、残る敵全員にも数値60で攻撃する。
     if (target.hp <= 0) target = getRandomLivingEnemy(attacker);
     if (!target) return;
     const beforeDan = attacker.netsachFollowupHitCount || 0;
@@ -7489,9 +8240,9 @@
     }
   }
 
-  // ============================================================================
-  // 12. ターンの完全解決フロー (resolvePvPTurn)
-  // ============================================================================
+  /// ============================================================================
+  /// 12. ターンの完全解決フロー (resolvePvPTurn)
+  /// ============================================================================
   function enqueueTimelineEvent(ev) {
     if (STATE.isRecordingTimeline) {
       STATE.playbackQueue.push(ev);
@@ -7522,8 +8273,8 @@
     });
   }
 
-  // 数値選択前に、そのターンの開始時処理を一度だけ実行する。
-  // 正体推理・看破判定とLove letterの正体公開は、従来どおりターン解決時に行う。
+  /// 数値選択前に、そのターンの開始時処理を一度だけ実行する。
+  /// 正体推理・看破判定とLove letterの正体公開は、従来どおりターン解決時に行う。
   function prepareTurnForSelection() {
     if (STATE.turnStartPreparedFor === STATE.turn) return;
 
@@ -7535,12 +8286,25 @@
     STATE.isRecordingTimeline = false;
     STATE.autoScrollLogs = true;
 
+    /// 芦安「魔術:凝血」の予約分をこのターン限定の与ダメージ補正へ移す。
+    /// 前ターンの予約値はここで消費し、以後のターンへ持ち越さない。
+    for (const unit of [...STATE.teams[0], ...STATE.teams[1]]) {
+      if (!unit || !unit.job || unit.job.id !== 'rua') continue;
+      const pendingPct = Math.max(0, Number(unit.ruaCoagulationNextDamagePct) || 0);
+      unit.ruaCoagulationDamageBonusPct = pendingPct;
+      unit.ruaCoagulationDamageBonusTurn = STATE.turn;
+      unit.ruaCoagulationNextDamagePct = 0;
+      if (pendingPct > 0) {
+        addPublicLog(`${unit.name}は「魔術:凝血」により、このターン与ダメージ+${pendingPct}%。`, '#b91c1c');
+      }
+    }
+
     const fronts = [
       STATE.teams[0][STATE.activeIdx[0]],
       STATE.teams[1][STATE.activeIdx[1]]
     ];
 
-    // 深沙の連勝記録リセットも、従来どおりターン開始処理の一部として先に行う。
+    /// 深沙の連勝記録リセットも、従来どおりターン開始処理の一部として先に行う。
     for (const team of STATE.teams) {
       for (const unit of team) {
         if (unit.job.id === 'misa' && (!fronts.includes(unit) || hasStatus(unit, 'misa_sealed_by_saku'))) {
@@ -7549,7 +8313,7 @@
       }
     }
 
-    // ターン開始時処理
+    /// ターン開始時処理
     STATE.magicInkTriggeredThisTurn = [false, false];
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const team = STATE.teams[pIdx];
@@ -7590,7 +8354,7 @@
       }
     }
 
-    // ここまでの開始時ログは、両者の行動確定後にリザルト演出へ流す。
+    /// ここまでの開始時ログは、両者の行動確定後にリザルト演出へ流す。
     STATE.turnStartLogEntries = STATE.turnPublicLogs.map(entry => ({ ...entry }));
     STATE.turnStartPreparedFor = STATE.turn;
   }
@@ -7634,7 +8398,7 @@
     return after - before;
   }
 
-  // 数値補正を除いた行動の基礎選択値。固定値スキルは固定値を返す。
+  /// 数値補正を除いた行動の基礎選択値。固定値スキルは固定値を返す。
   function getKurohaBaseActionNum(unit) {
     if (!unit) return 0;
     if (isActivePending(unit, 'kuroha_wing_airstrike')) return 80;
@@ -7674,7 +8438,7 @@
   }
 
   function resolvePvPTurn() {
-    // 通常の画面遷移では選択開始時に準備済み。予備経路でも二重発動を防ぐ。
+    /// 通常の画面遷移では選択開始時に準備済み。予備経路でも二重発動を防ぐ。
     prepareTurnForSelection();
 
     for (let pIdx = 0; pIdx < 2; pIdx++) {
@@ -7702,7 +8466,7 @@
     const fronts = [p1Front, p2Front];
     const guessPenalty = [0, 0];
 
-    // ステップ 0-A: 正体推理・看破判定
+    /// ステップ 0-A: 正体推理・看破判定
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const oppIdx = 1 - pIdx;
       const myTeam = STATE.teams[pIdx];
@@ -7735,7 +8499,7 @@
       }
     }
 
-    // Love letterによる正体公開は、正体推理・看破と同じく従来のターン解決時に行う。
+    /// Love letterによる正体公開は、正体推理・看破と同じく従来のターン解決時に行う。
     for (const team of STATE.teams) {
       for (const u of team) {
         if (hasStatus(u, 'love_letter') && STATE.turn - (u.loveLetterAppliedTurn || STATE.turn) >= 2) {
@@ -7744,7 +8508,7 @@
       }
     }
 
-    // 網谷北前「成長性」チェック（相手の選択スキルを参照するため、選択確定後のまま）
+    /// 網谷北前「成長性」チェック（相手の選択スキルを参照するため、選択確定後のまま）
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const me = fronts[pIdx];
       const opp = fronts[1 - pIdx];
@@ -7770,7 +8534,7 @@
       }
     }
 
-    // ステップ 1: 選択数値・体力消耗・アクティブ/EXスキル確定
+    /// ステップ 1: 選択数値・体力消耗・アクティブ/EXスキル確定
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const u = fronts[pIdx];
       if (u.trainingDummy) {
@@ -7781,7 +8545,7 @@
       u.resolvedNum = u.selectedNum;
       u.resolvedConsume = u.selectedNum;
 
-      // 選択状態の復元等で両方が残っていても、通常EXを優先しアクティブ予約を破棄する。
+      /// 選択状態の復元等で両方が残っていても、通常EXを優先しアクティブ予約を破棄する。
       if (u.pendingEx) {
         u.pendingActiveId = null;
         u.pendingActiveSecondaryId = null;
@@ -7858,6 +8622,7 @@
       if (hasStatus(u, 'gen_retsuzan_mark')) mod += getTunedStatusNumber('gen_retsuzan_mark', 0, -20);
       if (hasStatus(u, 'tamaki_guard_num_down')) mod += getTunedStatusNumber('tamaki_guard_num_down', 0, -5);
       if (hasStatus(u, 'tamaki_hardening')) mod += getTunedStatusNumber('tamaki_hardening', 0, 10);
+      if (getStatus(u, 'blood_flow_overdrive') >= getTunedStatusNumber('blood_flow_overdrive', 3, 50)) mod += getTunedStatusNumber('blood_flow_overdrive', 4, 5);
       mod += getMaoSephirothNumPenalty(u, STATE);
       if (u.job.id === 'mao') {
         mod += getTunedJobDescNumber('mao', 'passive', 0, 0, -200);
@@ -7877,7 +8642,7 @@
       }
     }
 
-    // ステップ 2: 体力消耗の適用
+    /// ステップ 2: 体力消耗の適用
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const u = fronts[pIdx];
       if (u.trainingDummy) continue;
@@ -7894,7 +8659,7 @@
       }
     }
 
-    // ステップ 3: マッチ開始時・劣勢時・速度差・狙撃効果
+    /// ステップ 3: マッチ開始時・劣勢時・速度差・狙撃効果
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const u = fronts[pIdx];
       const opp = fronts[1 - pIdx];
@@ -7952,7 +8717,7 @@
       }
     }
 
-    // 劣勢追焚（沢村 春）
+    /// 劣勢追焚（沢村 春）
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const u = fronts[pIdx];
       const opp = fronts[1 - pIdx];
@@ -7967,7 +8732,7 @@
       }
     }
 
-    // 速度差補正
+    /// 速度差補正
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const u = fronts[pIdx];
       const opp = fronts[1 - pIdx];
@@ -7981,7 +8746,7 @@
       }
     }
 
-    // 強化-狙撃
+    /// 強化-狙撃
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const u = fronts[pIdx];
       const opp = fronts[1 - pIdx];
@@ -8009,7 +8774,7 @@
       '#fbbf24'
     );
 
-    // ステップ 4: マッチ勝敗解決＆メイン攻撃
+    /// ステップ 4: マッチ勝敗解決＆メイン攻撃
     let winnerIdx = -1;
     if (p1Front.trainingDummy || p2Front.trainingDummy) {
       winnerIdx = (p1Front.trainingDummy && p2Front.trainingDummy) ? -1 : (p1Front.trainingDummy ? 1 : 0);
@@ -8144,7 +8909,7 @@
             if (ally.id !== winUnit.id && ally.hp > 0 && ally.job.hooks.onAllyAfterAttack) ally.job.hooks.onAllyAfterAttack(ally, winUnit, targetUnit, ctx);
           }
         } else if (winUnit.pendingActiveId && targetUnit && targetUnit.hp > 0) {
-          // 六十四卦のように勝利後の通常攻撃を行わないアクティブでも、真人の再マッチ追撃条件は満たす。
+          /// 六十四卦のように勝利後の通常攻撃を行わないアクティブでも、真人の再マッチ追撃条件は満たす。
           const realAlly = STATE.teams[winnerIdx].find(m => m.id !== winUnit.id && m.hp > 0 && m.job.id === 'real');
           if (realAlly && realAlly.job.hooks.onAllyAfterAttack) realAlly.job.hooks.onAllyAfterAttack(realAlly, winUnit, targetUnit, ctx);
         }
@@ -8154,7 +8919,7 @@
         loseUnit.job.hooks.onMatchLose(loseUnit, winUnit, ctx);
       }
 
-      // 「波撃」効果：この効果が付与されたキャラクターを北前が攻撃する時、マッチに敗北しても選択数値を1/3として攻撃する
+      /// 「波撃」効果：この効果が付与されたキャラクターを北前が攻撃する時、マッチに敗北しても選択数値を1/3として攻撃する
       if (
         loseUnit.job.id === 'kitamae' &&
         !hasStatus(loseUnit, 'misa_sealed_by_saku') &&
@@ -8177,7 +8942,17 @@
       }
     }
 
-    // 環の「護閃-斬・貫」「護撃-三打」は、双方のマッチ勝利・敗北処理が終わってから解決する。
+    /// 赤谷 澪「乱紅」：最初のマッチの勝敗が決着した後、双方の通常処理に続けて発動する。
+    for (let pIdx = 0; pIdx < 2; pIdx++) {
+      const mio = fronts[pIdx];
+      if (mio.job.id !== 'mio' || mio.hp <= 0 || mio.mioRanhongPendingTurn !== STATE.turn || mio.mioRanhongUsedTurn === STATE.turn) continue;
+      const enemyTeam = STATE.teams[1 - pIdx];
+      const target = enemyTeam.find(m => m.hp > 0 && !hasStatus(m, 'battle_line_withdrawn')) || null;
+      if (target) executeMioRanhong(mio, target);
+      mio.mioRanhongPendingTurn = -1;
+    }
+
+    /// 環の「護閃-斬・貫」「護撃-三打」は、双方のマッチ勝利・敗北処理が終わってから解決する。
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const unit = fronts[pIdx];
       if (unit.job.id !== 'tamaki' || unit.hp <= 0) continue;
@@ -8192,7 +8967,7 @@
       }
     }
 
-    // ステップ 4.5: 歯車大剣・空廻大剣の追撃
+    /// ステップ 4.5: 歯車大剣・空廻大剣の追撃
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const front = fronts[pIdx];
       if (front.mainActionCancelled) continue;
@@ -8211,7 +8986,7 @@
       }
     }
 
-    // 四天王の控え・行動問わずスキルは選択ターンの解決後、次ターン開始時に効果を発揮する。
+    /// 四天王の控え・行動問わずスキルは選択ターンの解決後、次ターン開始時に効果を発揮する。
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       for (const member of STATE.teams[pIdx]) {
         if (member.job.id === 'four_heavenly' && member.hp > 0 && !hasStatus(member, 'misa_sealed_by_saku') &&
@@ -8222,7 +8997,7 @@
       }
     }
 
-    // ステップ 5: 控え待機ユニットの追撃処理＆ディオニソス-弓の構え獲得
+    /// ステップ 5: 控え待機ユニットの追撃処理＆ディオニソス-弓の構え獲得
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const front = fronts[pIdx];
       const team = STATE.teams[pIdx];
@@ -8280,7 +9055,7 @@
           executeNormalFollowUp(ally, defaultTarget, 20, ctx, '日焼剣追撃');
         }
 
-        // ディオニソス-弓：行動に指定されなかったターンだけ回転動力10消耗して「構え」獲得(最大4)
+        /// ディオニソス-弓：行動に指定されなかったターンだけ回転動力10消耗して「構え」獲得(最大4)
         if (hasStatus(ally, 'dionysus_bow') && !hasStatus(ally, 'touei_fuantei')) {
           if (consumeRotationPower(ally, 10, false) === 10) {
             const curK = getStatus(ally, 'dionysus_kamae');
@@ -8297,17 +9072,37 @@
       }
     }
 
-    // ステップ 6: ターン終了時状態異常＆バフ時間経過処理
+    /// ステップ 6: ターン終了時状態異常＆バフ時間経過処理
+    /// 芦安「魔術:凝血」：このターン的中した対象の血傷を消耗し、次ターンの与ダメージ倍率を予約。
+    for (const rua of [...STATE.teams[0], ...STATE.teams[1]]) {
+      if (!rua || rua.hp <= 0 || rua.job.id !== 'rua' || !hasStatus(rua, 'rua_magic_coagulation')) continue;
+      const targets = (rua.ruaCoagulationHitTargets || []).map(id => [...STATE.teams[0], ...STATE.teams[1]].find(u => u.id === id)).filter(Boolean);
+      let triggered = 0;
+      for (const target of targets) {
+        const blood = getStatus(target, 'kesshou');
+        if (blood >= 15) {
+          setStatus(target, 'kesshou', Math.max(0, blood - 5), rua);
+          triggered++;
+          addPublicLog(`${rua.name}の「魔術:凝血」：${target.name}の血傷を5消耗。`, '#b91c1c');
+        }
+      }
+      const nextTurnBonusPct = triggered * 4;
+      rua.ruaCoagulationNextDamagePct = nextTurnBonusPct;
+      if (nextTurnBonusPct > 0) {
+        addPublicLog(`${rua.name}は次ターン与ダメージ+${nextTurnBonusPct}%を獲得。`, '#b91c1c');
+      }
+      rua.ruaCoagulationHitTargets = [];
+    }
     for (let pIdx = 0; pIdx < 2; pIdx++) {
       const team = STATE.teams[pIdx];
       for (const u of team) {
         if (u.hp <= 0 || isLostItemsRetreated(u) || u.trainingDummy) continue;
 
-        // 侵食(ハッキング)はターン終了時に全キャラクター共通で1/3へ減衰する。
+        /// 侵食(ハッキング)はターン終了時に全キャラクター共通で1/3へ減衰する。
         const hackingValue = getStatus(u, 'hacking');
         if (hackingValue > 0) setStatus(u, 'hacking', Math.floor(hackingValue / 3), u);
 
-        // 花々の緊急回復と真人の被弾回復は、火傷ダメージ適用後のHPで判定する。
+        /// 花々の緊急回復と真人の被弾回復は、火傷ダメージ適用後のHPで判定する。
         const deferTurnEndHookUntilAfterBurn = u.job.id === 'hanahana' || u.job.id === 'real';
         if (!deferTurnEndHookUntilAfterBurn && !hasStatus(u, 'misa_sealed_by_saku') && u.job.hooks.onTurnEnd) {
           u.job.hooks.onTurnEnd(u, ctx);
@@ -8357,7 +9152,7 @@
         for (const [sid, val] of Object.entries({ ...u.statuses })) {
           const def = STATUS_DEFS[sid];
           if (!def) continue;
-          if (sid === 'dionysus_overload') continue; // onTurnStartで2ターン分を個別に計時
+          if (sid === 'dionysus_overload') continue; /// onTurnStartで2ターン分を個別に計時
           if (def.durationType === 'end_of_turn') {
             removeStatus(u, sid);
           } else if (def.durationType === 'turn') {
@@ -8394,7 +9189,7 @@
       }
     }
 
-    // ステップ 7: 勝敗判定
+    /// ステップ 7: 勝敗判定
     const p1Alive = STATE.teams[0].some(m => m.hp > 0 && !isLostItemsRetreated(m));
     const p2Alive = STATE.teams[1].some(m => m.hp > 0 && !isLostItemsRetreated(m));
     if (!p1Alive || !p2Alive) {
@@ -8425,9 +9220,9 @@
     STATE.screen = 'TURN_RESULT';
   }
 
-  // ============================================================================
-  // 13. パーティクル・カットイン・ポップアップ演出システム
-  // ============================================================================
+  /// ============================================================================
+  /// 13. パーティクル・カットイン・ポップアップ演出システム
+  /// ============================================================================
   function spawnHitParticles(teamIdx) {
     const W = canvas.width / dpr;
     const H = canvas.height / dpr;
@@ -8569,9 +9364,9 @@
     }
   }
 
-  // ============================================================================
-  // 14. Canvas描画・UIプリミティブ
-  // ============================================================================
+  /// ============================================================================
+  /// 14. Canvas描画・UIプリミティブ
+  /// ============================================================================
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   let dpr = window.devicePixelRatio || 1;
@@ -8683,9 +9478,9 @@
     }
   }
 
-  // ============================================================================
-  // 15. 画面別レンダリング (TITLE / JOB_SELECT / BATTLE_SELECT / RESULT / END)
-  // ============================================================================
+  /// ============================================================================
+  /// 15. 画面別レンダリング (TITLE / JOB_SELECT / BATTLE_SELECT / RESULT / END)
+  /// ============================================================================
 
   function beginSeriesSetup(type) {
     STATE.training = { enabled: false, kind: null, presetId: null };
@@ -8917,9 +9712,9 @@
     ctx.restore();
   }
 
-  // ----------------------------------------------------------------------------
-  // 15-1. タイトル画面
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// 15-1. タイトル画面
+  /// ----------------------------------------------------------------------------
   function drawTitleScreen(W, H) {
     const cx = W / 2;
     drawFittedTextWithRuby(ctx, 'GRIMOIRE DUEL PvP', cx, H * 0.17, W - 32, {
@@ -9021,7 +9816,11 @@
             '【共通状態異常】\n' +
             '・火傷：ターン終了時に数値分のダメージを受け、その後50%減少（切り上げ）。\n' +
             '・烈衝：マッチ勝利時の与ダメージが数値分減少。幕終了時に1減少。\n' +
-            '・血傷：被ダメージ時に数値分の追加ダメージを受け、その後50%減少（切り上げ）。'
+            '・血傷：被ダメージ時に数値分の追加ダメージを受け、その後50%減少（切り上げ）。\n\n' +
+            '【感性】\n' +
+            '・攻撃時、感性の数値×2%の確率で弱点ダメージが発動する。発動時、感性を1消耗する。\n' +
+            '・感性が50を超えている場合、弱点発動時に感性を0.9倍にする。\n' +
+            '・弱点ダメージは対象の最大体力の2%分の追加固定ダメージ。'
         };
       }
     });
@@ -9038,7 +9837,7 @@
     }
     (job.followUpSkills || []).forEach((item, i) => entries.push({ path: `job|${jobId}|follow|${i}|desc`, title: item.name, category: '追撃専用', item, field: 'desc' }));
 
-    // キャラクターの説明文に実際に登場する特殊効果も編集対象に含める。
+    /// キャラクターの説明文に実際に登場する特殊効果も編集対象に含める。
     const corpus = entries.map(e => stripRuby(e.item.desc || '')).join('\n');
     for (const [sid, status] of Object.entries(STATUS_DEFS)) {
       const plainName = stripRuby(status.name || '');
@@ -9152,7 +9951,7 @@
     drawButton('tuning_export', W - 166, 56, 74, 30, '保存(JSON)', { bg: '#164e63', border: '#67e8f9', fontSize: 9.5, onClick: exportSelfTuningConfig });
     drawButton('tuning_import', W - 88, 56, 78, 30, '読込(JSON)', { bg: '#4c1d95', border: '#c4b5fd', fontSize: 9.5, onClick: importSelfTuningConfig });
 
-    // 前後移動だけに頼らず、全キャラクターを一覧から直接選択できる。
+    /// 前後移動だけに頼らず、全キャラクターを一覧から直接選択できる。
     const cols = W < 430 ? 3 : 4;
     const gap = 4;
     const cellW = (W - 24 - gap * (cols - 1)) / cols;
@@ -9220,9 +10019,9 @@
     }
   }
 
-  // ----------------------------------------------------------------------------
-  // トレーニング設定画面
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// トレーニング設定画面
+  /// ----------------------------------------------------------------------------
   function beginTrainingDraft(kind, presetId = null) {
     STATE.series.enabled = false;
     STATE.series.type = null;
@@ -9262,9 +10061,9 @@
     });
   }
 
-  // ----------------------------------------------------------------------------
-  // 15-2. キャラクター編成画面 (P1_JOB / P2_JOB)
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// 15-2. キャラクター編成画面 (P1_JOB / P2_JOB)
+  /// ----------------------------------------------------------------------------
   function drawJobSelectScreen(W, H) {
     const pIdx = STATE.screen === 'P1_JOB' ? 0 : 1;
     const teamSize = getTeamSize();
@@ -9331,7 +10130,7 @@
       ctx.restore();
     }
 
-    // フッター確定バー
+    /// フッター確定バー
     const fy = H - footerH;
     drawRoundRect(0, fy, W, footerH, 0, '#0f172a', '#1e293b', 1);
 
@@ -9535,8 +10334,8 @@
         }
       }
 
-      // 全キャラクターの戦闘開始時初期化が終わってから、沢村 春の回転動力を分配する。
-      // 先に分配すると、後から実行されるアリア／リア等の初期化で受取分が上書きされる。
+      /// 全キャラクターの戦闘開始時初期化が終わってから、沢村 春の回転動力を分配する。
+      /// 先に分配すると、後から実行されるアリア／リア等の初期化で受取分が上書きされる。
       const haru = team.find(u => u.job.id === 'haru');
       if (haru) {
         const superiors = team.filter(m => m.id !== haru.id && m.job.faction === 'dainibunpa' && m.job.rank > haru.job.rank);
@@ -9568,9 +10367,9 @@
     }
   }
 
-  // ----------------------------------------------------------------------------
-  // 15-3. 端末受け渡し画面 (PASS_TO_P2)
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// 15-3. 端末受け渡し画面 (PASS_TO_P2)
+  /// ----------------------------------------------------------------------------
   function drawPassScreen(W, H) {
     const cx = W / 2;
     const cy = H / 2;
@@ -9595,9 +10394,9 @@
     });
   }
 
-  // ----------------------------------------------------------------------------
-  // 15-4. バトルメイン画面 (P1_SELECT / P2_SELECT / TURN_RESULT)
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// 15-4. バトルメイン画面 (P1_SELECT / P2_SELECT / TURN_RESULT)
+  /// ----------------------------------------------------------------------------
   function drawBattleScreen(W, H) {
     const isResult = STATE.screen === 'TURN_RESULT';
     const viewerIdx = isResult ? -1 : (STATE.p2p.enabled ? STATE.p2p.localSide : (STATE.screen === 'P1_SELECT' ? 0 : 1));
@@ -9796,9 +10595,9 @@
     });
   }
 
-  // ----------------------------------------------------------------------------
-  // トレーニングCPU：敵の選択数値を参照せず、編成方針と達成目標を優先して行動する。
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// トレーニングCPU：敵の選択数値を参照せず、編成方針と達成目標を優先して行動する。
+  /// ----------------------------------------------------------------------------
   function getTrainingCpuStyle() {
     return TRAINING_CPU_PRESETS.find(p => p.id === STATE.training.presetId)?.style || 'balanced';
   }
@@ -9843,9 +10642,13 @@
     }
   }
 
-  // 参照版にあった即時発動EXを復元。攻撃・数値を伴うEXは通常のpendingEx処理に残す。
+  /// 参照版にあった即時発動EXを復元。攻撃・数値を伴うEXは通常のpendingEx処理に残す。
   function activateImmediateBuffEx(u, preferredTargetId = null) {
     if (!u || !u.job || !u.job.ex || !u.job.ex.canUse(u, STATE)) return false;
+
+    if (u.job.id === 'mio') {
+      return activateMioEx(u);
+    }
 
     if (u.job.id === 'kitamae') {
       u.exCharge = 0;
@@ -9962,7 +10765,7 @@
     unit.sharedConsumeAllies = [];
 
     if (skillIds.includes('sanchougyo')) {
-      // 敵のHP・選択数値は評価せず、敵前衛を優先して対象にする。
+      /// 敵のHP・選択数値は評価せず、敵前衛を優先して対象にする。
       const choices = getSanchougyoCandidates(unit, 1).filter(x => x.unit.teamIdx === 0);
       const chosen = choices.find(x => enemyFront && x.unit.id === enemyFront.id) || choices[0];
       if (chosen) unit.sanchougyoTargetId = chosen.unit.id;
@@ -10007,7 +10810,7 @@
     return score;
   }
 
-  // 編成別の「基準最終数値」。敵側の選択数値・速度・HPなどは一切参照しない。
+  /// 編成別の「基準最終数値」。敵側の選択数値・速度・HPなどは一切参照しない。
   const TRAINING_CPU_NUMBER_POLICIES = {
     occupation:    { base: 70, units: { sho: 60, hikaru: 70, arisa: 70 } },
     headquarters:  { base: 70, units: { mahiro: 70, muneharu: 70, atsuya: 65 } },
@@ -10021,7 +10824,7 @@
     const policy = TRAINING_CPU_NUMBER_POLICIES[getTrainingCpuStyle()] || TRAINING_CPU_NUMBER_POLICIES.basic_number;
     let desired = policy.units[unit.job.id] ?? policy.base;
 
-    // 敵の数値を見ずに、有紗の「日焼」発動条件だけを達成する。
+    /// 敵の数値を見ずに、有紗の「日焼」発動条件だけを達成する。
     if (unit.job.id === 'arisa' && hasStatus(unit, 'magic_hiyake') &&
         !hasStatus(unit, 'hiyake_ken') && !hasStatus(unit, 'kakabiko_fire') &&
         !hasStatus(unit, 'hiyake_ken_pending') && !hasStatus(unit, 'kakabiko_fire_pending') &&
@@ -10029,7 +10832,7 @@
       return { target: 70, minimum: true };
     }
 
-    // 六十四卦の回復量は使用時の消耗値を基準にするため、回復目的なら最大数値を選ぶ。
+    /// 六十四卦の回復量は使用時の消耗値を基準にするため、回復目的なら最大数値を選ぶ。
     if (unit.job.id === 'hanahana' && skillIds.includes('rokuyon_kei')) {
       const injured = getLowestHpLivingAlly(unit, m => m.hp < m.maxHp);
       if (injured) return { target: 100, maximum: true };
@@ -10070,17 +10873,17 @@
     let bonus = 0;
     const team = STATE.teams[1] || [];
 
-    // 占領チーム：日焼剣を作り、次に燃日出元で連携追撃へ変換する。
+    /// 占領チーム：日焼剣を作り、次に燃日出元で連携追撃へ変換する。
     if (unit.job.id === 'arisa') {
       const hasFire = hasStatus(unit, 'hiyake_ken') || hasStatus(unit, 'kakabiko_fire');
       const hasPendingFire = hasStatus(unit, 'hiyake_ken_pending') || hasStatus(unit, 'kakabiko_fire_pending');
       const livingOccAllies = team.filter(m => m.id !== unit.id && m.hp > 0 && m.job.isOccupationTeam && !hasStatus(m, 'misa_sealed_by_saku'));
       if (has('moyuru_hi')) bonus += hasFire && livingOccAllies.length > 0 ? 500 : -120;
       if (!hasFire && !hasPendingFire && !has('moyuru_hi') && !pendingEx) bonus += 180;
-      if (pendingEx && unit.jingiLiberated) bonus += 45; // 迦具土は攻撃EXとして予約発動
+      if (pendingEx && unit.jingiLiberated) bonus += 45; /// 迦具土は攻撃EXとして予約発動
     }
 
-    // 花々：回復対象がいるなら六十四卦を最優先し、最大回復量を狙う。
+    /// 花々：回復対象がいるなら六十四卦を最優先し、最大回復量を狙う。
     if (unit.job.id === 'hanahana') {
       const injured = getLowestHpLivingAlly(unit, m => m.hp < m.maxHp);
       if (has('rokuyon_kei')) {
@@ -10093,23 +10896,23 @@
       }
     }
 
-    // 莉雄：即時EXで次の技を強化したら、一本突きへ繋げる。
+    /// 莉雄：即時EXで次の技を強化したら、一本突きへ繋げる。
     if (unit.job.id === 'rio' && hasStatus(unit, 'netzach_ex_next_active') && has('netzach_one_thrust')) bonus += 500;
 
-    // 黒羽：剣体勢で剣がない場合、剣技を組み合わせて生成することを優先。
+    /// 黒羽：剣体勢で剣がない場合、剣技を組み合わせて生成することを優先。
     if (unit.job.id === 'kuroha' && hasStatus(unit, 'kuroha_stance_sword') && !hasStatus(unit, 'kuroha_condensed_sword')) {
       if (has('kuroha_sword_ranbu') && has('kuroha_sword_kyushu')) bonus += 260;
       else if (has('kuroha_sword_ranbu') || has('kuroha_sword_kyushu')) bonus += 180;
     }
 
-    // 翔と光の同時制圧が成立する場合は、翔の制圧行動を優先する。
+    /// 翔と光の同時制圧が成立する場合は、翔の制圧行動を優先する。
     if (unit.job.id === 'sho' && has('seiatsu_sho') && team.some(m => m.id !== unit.id && m.job.id === 'hikaru' && m.hp > 0 && !hasStatus(m, 'misa_sealed_by_saku') && (m.doujiSeiatsuCd || 0) <= 0)) bonus += 220;
     if (unit.job.id === 'hikaru' && has('seiatsu_hikaru') && team.some(m => m.job.id === 'sho' && m.hp > 0)) bonus += 180;
 
-    // 春は回転動力を味方に渡すEXを即時発動済みなら、通常行動は編成の攻撃・装備準備を進める。
+    /// 春は回転動力を味方に渡すEXを即時発動済みなら、通常行動は編成の攻撃・装備準備を進める。
     if (unit.job.id === 'haru' && (has('kaiten_sousai') || has('tatakikitte'))) bonus += 25;
 
-    // 朔の神器覚醒は即時発動側で処理。通常EXは数値・攻撃を伴うため予約候補に残す。
+    /// 朔の神器覚醒は即時発動側で処理。通常EXは数値・攻撃を伴うため予約候補に残す。
     if (unit.job.id === 'saku' && pendingEx && !unit.jingiAwakenedReady) bonus += 80;
     if (unit.job.id === 'muneharu' && pendingEx) bonus += 60;
     if (unit.job.id === 'sho' && pendingEx) bonus += 55;
@@ -10147,7 +10950,7 @@
     unit.muneCommandTargetId = null;
     unit.sharedConsumeAllies = [];
 
-    // 優先供給先は旧版と同じ評価基準で決めるが、同点も含め常に決定的に選択する。
+    /// 優先供給先は旧版と同じ評価基準で決めるが、同点も含め常に決定的に選択する。
     const preferredSupplyTarget = unit.job.id === 'haru' ? getTrainingCpuSupplyTarget(unit) : null;
     const canUseEx = unit.job.ex && unit.job.ex.canUse(unit, STATE);
     const useImmediate = canUseEx && (
@@ -10161,16 +10964,16 @@
     let immediateExUsed = false;
     if (useImmediate) immediateExUsed = activateImmediateBuffEx(unit, preferredSupplyTarget);
 
-    // 花々が撤退EXを使った場合、そのターンは戦線離脱状態のまま行動させない。
+    /// 花々が撤退EXを使った場合、そのターンは戦線離脱状態のまま行動させない。
     if (hasStatus(unit, 'battle_line_withdrawn')) return;
 
-    // 最初に編成固有の基準数値を設定。敵側の数値・予測値は取得しない。
+    /// 最初に編成固有の基準数値を設定。敵側の数値・予測値は取得しない。
     const initialGoal = getTrainingCpuDesiredNumber(unit, [], false);
     unit.selectedNum = initialGoal.target;
     const combos = buildTrainingCpuSkillCombos(unit);
     const options = combos.map(ids => ({ ids, pendingEx: false }));
 
-    // バフ系即時EXは既に処理済み。攻撃・数値を伴うEXはここで候補にする。
+    /// バフ系即時EXは既に処理済み。攻撃・数値を伴うEXはここで候補にする。
     const canUsePendingEx = unit.job.ex && unit.job.ex.canUse(unit, STATE) && !immediateExUsed &&
       !['kitamae', 'haru', 'rio'].includes(unit.job.id) &&
       !(unit.job.id === 'arisa' && !unit.jingiLiberated) &&
@@ -10229,8 +11032,8 @@
       `CPUが編成方針に従って行動を選択した。`, '#f472b6');
   }
 
-  // 15-5. プレイヤー行動選択パネル (P1_SELECT / P2_SELECT)
-  // ----------------------------------------------------------------------------
+  /// 15-5. プレイヤー行動選択パネル (P1_SELECT / P2_SELECT)
+  /// ----------------------------------------------------------------------------
   function drawPlayerActionPanel(pIdx, x, y, w, h) {
     const team = STATE.teams[pIdx];
     const u = team[STATE.activeIdx[pIdx]];
@@ -10260,7 +11063,7 @@
     });
     curY += 26;
 
-    // 数値選択スライダー＆加減ボタン
+    /// 数値選択スライダー＆加減ボタン
     const stepBtnW = 36;
     const sliderX = x + pad + stepBtnW + 6;
     const sliderW = innerW - (stepBtnW + 6) * 2;
@@ -10291,7 +11094,7 @@
     STATE.sliderRect = { x: sliderX, y: curY, w: sliderW, h: sliderH, unit: u };
     curY += sliderH + 8;
 
-    // プレビュー結果ボックス
+    /// プレビュー結果ボックス
     const prevBoxH = 48;
     drawRoundRect(x + pad, curY, innerW, prevBoxH, 8, '#131c31', '#283548', 1);
     drawFittedTextWithRuby(ctx, `最終予定数値: ${preview.num}   |   予定体力消耗: ${preview.consume}`, x + pad + 10, curY + 15, innerW - 20, {
@@ -10308,7 +11111,7 @@
     });
     curY += prevBoxH + 8;
 
-    // スキル選択ボタン群（ポセイドーン保有時の追加アクティブ「貫徹」を含む）
+    /// スキル選択ボタン群（ポセイドーン保有時の追加アクティブ「貫徹」を含む）
     const skillBtns = [];
     for (const act of getUnitActives(u)) {
       if (act.specialOffTurn) continue;
@@ -10322,7 +11125,7 @@
         disabled: !usable || !!u.pendingEx,
         onClick: () => {
           sound.click();
-          // 通常EXを予約している間はアクティブスキルを併用できない。
+          /// 通常EXを予約している間はアクティブスキルを併用できない。
           if (u.pendingEx) return;
           if (act.immediate && u.job.id === 'kuroha' && act.id === 'kuroha_stance_change') {
             const hadWing = hasStatus(u, 'kuroha_stance_wing');
@@ -10425,11 +11228,16 @@
       border: exUsable ? '#f59e0b' : '#334155',
       onClick: () => {
         sound.click();
-        // 北前・有紗(初回神器解放)・春・朔(神器覚醒)・花々(撤退/復帰)・莉雄は、
-        // EXボタンを押した時点で効果を確定する。攻撃EX等は従来どおりpendingExへ。
+        /// 北前・有紗(初回神器解放)・春・朔(神器覚醒)・花々(撤退/復帰)・莉雄は、
+        /// EXボタンを押した時点で効果を確定する。攻撃EX等は従来どおりpendingExへ。
+        if (u.job.id === 'mio' && exUsable) {
+          activateMioEx(u);
+          u.pendingEx = false;
+          return;
+        }
         if (exUsable && activateImmediateBuffEx(u)) {
           u.pendingEx = false;
-          // 花々の撤退はそのターンの行動も取り消す。復帰時は行動選択を維持する。
+          /// 花々の撤退はそのターンの行動も取り消す。復帰時は行動選択を維持する。
           if (u.job.id === 'hanahana' && hasStatus(u, 'battle_line_withdrawn')) {
             u.pendingActiveId = null;
             u.pendingActiveSecondaryId = null;
@@ -10467,7 +11275,7 @@
     });
     curY += sBtnH + 8;
 
-    // 控え味方の特殊スキルボタン（2vs2 / 3vs3）
+    /// 控え味方の特殊スキルボタン（2vs2 / 3vs3）
     if (team.length > 1) {
       const reserveBtns = [];
       team.forEach((m, idx) => {
@@ -10487,6 +11295,9 @@
         }
         if (m.job.id === 'muneharu' && m.exCharge >= 100 && !hasStatus(m, 'battle_line_withdrawn')) {
           reserveBtns.push({ unit: m, id: 'mune_retsuzan', label: '控え:烈斬(EX)' });
+        }
+        if (m.job.id === 'mio' && m.job.ex && m.job.ex.canUse(m, STATE)) {
+          reserveBtns.push({ unit: m, id: 'mio_ex', label: `控え:${m.job.hooks.getExName ? m.job.hooks.getExName(m) : 'EX'}` });
         }
         if (m.job.id === 'leah' && !hasStatus(m, 'shashutsu_hit')) {
           reserveBtns.push({ unit: m, id: 'leah_hyouryuu_kansei', label: '控え:漂流慣性' });
@@ -10508,6 +11319,8 @@
               if (isAct) {
                 rb.unit.reserveSkillId = null;
                 rb.unit.reserveTargetId = null;
+              } else if (rb.id === 'mio_ex') {
+                activateMioEx(rb.unit);
               } else if (rb.id === 'kitamae_sanchougyo') {
                 const candidates = getSanchougyoCandidates(rb.unit, pIdx);
                 rb.unit.reserveSkillId = rb.id;
@@ -10530,7 +11343,7 @@
       }
     }
 
-    // 四天王の「控え・行動問わず」魔法技術。前衛・控えを問わず予約できる。
+    /// 四天王の「控え・行動問わず」魔法技術。前衛・控えを問わず予約できる。
     const fourTechMembers = team.filter(m => m.job.id === 'four_heavenly' && m.hp > 0 && !hasStatus(m, 'misa_sealed_by_saku'));
     if (fourTechMembers.length > 0 && curY + 34 <= y + h - 52) {
       const techBtns = [];
@@ -10558,7 +11371,7 @@
       curY += 36;
     }
 
-    // 行動確定ボタン
+    /// 行動確定ボタン
     const confirmH = Math.min(44, Math.max(34, y + h - curY - 10));
     const confirmY = y + h - confirmH - 10;
     drawButton('confirm_turn_action', x + pad, confirmY, innerW, confirmH, STATE.p2p.enabled ? '行動を送信して相手を待つ' : (pIdx === 0 ? '1P 行動を確定する' : '2P 行動を確定し決闘開始！'), {
@@ -10581,9 +11394,9 @@
     });
   }
 
-  // ----------------------------------------------------------------------------
-  // 15-6. ターン解決ログパネル (TURN_RESULT)
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// 15-6. ターン解決ログパネル (TURN_RESULT)
+  /// ----------------------------------------------------------------------------
   function drawTurnResultPanel(x, y, w, h) {
     drawRoundRect(x, y, w, h, 12, '#0f172a', '#334155', 1.4);
     const pad = 12;
@@ -10668,9 +11481,9 @@
     }
   }
 
-  // ----------------------------------------------------------------------------
-  // 15-7. 決着リザルト画面 (GAME_END)
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// 15-7. 決着リザルト画面 (GAME_END)
+  /// ----------------------------------------------------------------------------
   function drawGameEndScreen(W, H) {
     const cx = W / 2;
     const seriesSummary = STATE.series.enabled ? `\n連戦結果 ${STATE.series.wins[0]}勝 - ${STATE.series.wins[1]}勝 / ${STATE.series.battlesCompleted}戦` : '';
@@ -10730,9 +11543,9 @@
     });
   }
 
-  // ----------------------------------------------------------------------------
-  // 15-8. モーダルオーバーレイ（キャラ詳細・看破推理・ターゲット選択）
-  // ----------------------------------------------------------------------------
+  /// ----------------------------------------------------------------------------
+  /// 15-8. モーダルオーバーレイ（キャラ詳細・看破推理・ターゲット選択）
+  /// ----------------------------------------------------------------------------
   function drawModalOverlay(W, H) {
     ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
     ctx.fillRect(0, 0, W, H);
@@ -10992,9 +11805,9 @@
     }
   }
 
-  // ============================================================================
-  // 16. ポインター＆ホイール入力処理
-  // ============================================================================
+  /// ============================================================================
+  /// 16. ポインター＆ホイール入力処理
+  /// ============================================================================
   function getPointerPos(e) {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -11091,9 +11904,9 @@
     }
   }, { passive: false });
 
-  // ============================================================================
-  // 17. メインアニメーションループ
-  // ============================================================================
+  /// ============================================================================
+  /// 17. メインアニメーションループ
+  /// ============================================================================
   let lastTime = performance.now();
   function gameLoop(now) {
     const dt = now - lastTime;
